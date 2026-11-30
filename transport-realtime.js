@@ -10,11 +10,17 @@
   return data;
  }
  function actual(d){return d.realtime_available&&d.predicted_at?d.predicted_at:d.scheduled_at}
+ function delaySeconds(d){
+  if(!d.realtime_available)return null;
+  const scheduled=Date.parse(d.scheduled_at),predicted=Date.parse(d.predicted_at);
+  if(Number.isFinite(scheduled)&&Number.isFinite(predicted))return Math.round((predicted-scheduled)/60000)*60;
+  return Number.isFinite(d.delay_seconds)?d.delay_seconds:null;
+ }
  function label(d){
   if(d.is_canceled)return 'Odřeknuto';
-  if(!d.realtime_available||!Number.isFinite(d.delay_seconds))return 'Bez údaje';
-  const seconds=d.delay_seconds;if(Math.abs(seconds)<60)return 'Včas';
+  const seconds=delaySeconds(d);if(!Number.isFinite(seconds))return 'Bez údaje';
+  if(Math.abs(seconds)<60)return 'Včas';
   return (seconds>0?'+':'−')+Math.floor(Math.abs(seconds)/60)+' min';
  }
- root.EduvizeTransportRealtime=Object.freeze({read,actual,label});
+ root.EduvizeTransportRealtime=Object.freeze({read,actual,delaySeconds,label});
 })(window);
