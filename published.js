@@ -44,7 +44,7 @@
  function rowNode(row,showDelay){
   const tr=document.createElement('tr');tr.className='departure';if(row.is_canceled)tr.classList.add('is-canceled');
   const departure=new Date(row.scheduled_at);const timeCell=document.createElement('td');timeCell.className='time';timeCell.textContent=time.format(departure);
-  const route=document.createElement('td');route.className='route';const [kind,color]=routeKind(row);if(color)route.classList.add(color);route.append(routeIcon(kind),text('route-number',row.line));
+  const route=document.createElement('td');route.className='route';const [kind,color]=routeKind(row);if(color)route.classList.add(color);route.style.setProperty('--route-number-scale',String(Math.min(1,4.2/Math.max(1,[...String(row.line||'—').trim()].length))));route.append(routeIcon(kind),text('route-number',row.line));
   const destination=document.createElement('td');destination.className='destination';destination.textContent=tidy(row.destination);
   const stopName=document.createElement('td');stopName.className='stop';stopName.textContent=tidy(row.stop_name);
   const count=document.createElement('td');count.className='countdown';if(!row.is_canceled)count.dataset.departure=String(Date.parse(row.predicted_at||row.scheduled_at));
