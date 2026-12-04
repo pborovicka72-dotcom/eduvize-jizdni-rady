@@ -20,8 +20,8 @@
   <script defer src="/eduvize-styly/design-system/nsp-geometry.js"></script>
   <script defer src="/eduvize-styly/design-system/transport-layout.js?v=20261202-single-stop-r3"></script>
   <script defer src="/eduvize-styly/design-system/app-icons.js"></script>
-  <script defer src="/eduvize-styly/design-system/output-runtime.js?v=20261204-theme-before-render-r1"></script>
-  <script defer src="./published.js?v=20261204-first-frame-icon-r4"></script>
+  <script defer src="/eduvize-styly/design-system/output-runtime.js?v=20261204-first-page-delay-r1"></script>
+  <script defer src="./published.js?v=20261204-first-page-delay-r1"></script>
   <script src="/_environment.js?v=20261130-all-shells-r3" defer></script>
 </head>
 <body>
@@ -43,9 +43,11 @@
       </div>
       <footer class="footer">
         <span class="state"><span class="dot" id="dot"></span><span id="status" role="status"></span></span>
-        <span class="footer-caption">Plánované časy ČR · CIS JŘ · Ministerstvo dopravy / živé údaje PID · Golemio / IDS JMK · KORDIS JMK a město Brno</span>
-        <nav aria-label="Stránkování"><button id="previous" type="button">Předchozí</button><span id="page"></span><button id="next" type="button">Další</button></nav>
+        <span class="footer-caption"><a href="https://portal.cisjr.cz/pub/netex/">Jízdní řády ČR · CIS JŘ · Ministerstvo dopravy</a></span>
+        <span id="pagination" class="pagination"></span>
+        <span id="updated" class="updated"></span>
       </footer>
+      <nav id="transportPager" class="edu-kiosk-pagination" aria-label="Stránkování odjezdů" hidden><button id="previous" type="button">← Předchozí</button><span id="page" class="edu-pagination-status" aria-live="polite"></span><button id="next" type="button">Další →</button></nav>
     </section>
   </template>
 </body>
