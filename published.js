@@ -26,7 +26,7 @@
  let headerFitFrame=0,rowsFrame=0;
  function fitHeader(){for(const node of stage.querySelectorAll('.head .edu-header-title,.head .edu-header-meta')){node.style.removeProperty('font-size');let size=parseFloat(getComputedStyle(node).fontSize);for(let attempt=0;attempt<12&&node.clientWidth&&node.scrollWidth>node.clientWidth+1;attempt++){size*=node.clientWidth/node.scrollWidth;node.style.setProperty('font-size',Math.max(1,size-.2)+'px','important');}}}
  function scheduleHeaderFit(){cancelAnimationFrame(headerFitFrame);headerFitFrame=requestAnimationFrame(fitHeader);}
- function scheduleRows(){cancelAnimationFrame(rowsFrame);rowsFrame=requestAnimationFrame(()=>{if(snapshot&&!stopped)renderRows();});}
+ function scheduleRows(){cancelAnimationFrame(rowsFrame);rowsFrame=requestAnimationFrame(()=>{if(contentReady&&snapshot&&!stopped)renderRows();});}
  function clock(){const now=new Date();$('clock').textContent=time.format(now);$('date').textContent=date.format(now);for(const node of document.querySelectorAll('[data-departure]')){const remaining=Number(node.dataset.departure)-Date.now();node.textContent=remaining<=0?'Odjíždí':Math.ceil(remaining/60000)+' min';}updateHeader();scheduleHeaderFit();}
  function stop(){generation++;clearTimeout(poll);clearInterval(paging);abort?.abort();abort=null;poll=null;paging=null;}
  function clear(error){stopped=true;stop();rows=[];const message=error?.status===410?'Výstup byl odvolán.':'Výstup není dostupný.';if(contentReady){$('rows').replaceChildren();$('station').textContent='';$('previous').parentElement.hidden=true;}showError(message);}
@@ -126,21 +126,21 @@
    const dataClient=root.EduvizeOutputClient.create({signal:abort.signal}),value=await dataClient.getPublicData(outputId);
    if(token!==generation||stopped)return;
    if(value.schemaVersion!==1||!Array.isArray(value.data?.departures))throw Error('Neplatná dopravní data');
-   rows=value.data.departures;plannedStops=new Set(value.data.plannedStops||[]);page=0;renderRows();
+   rows=value.data.departures;plannedStops=new Set(value.data.plannedStops||[]);page=0;ensureContent();size(snapshot.presentation,metrics);renderRows();
    const observation=new Date(value.observedAt),planned=plannedStops.size>0;
    const age=planned?'Podklad: '+sourceDate.format(observation):'Načteno '+time.format(observation);
    $('status').textContent=(value.stale?'Starší údaje · ':'')+(value.complete?'':'Část zastávek není dostupná · ')+(rows.length?(planned?'Plánované odjezdy · ':'')+age:'Žádné odjezdy v nastaveném intervalu. '+age);
    $('dot').classList.toggle('error',value.stale||!value.complete);
 
-  }catch(error){if(token!==generation||stopped)return;if([403,404,410].includes(error.status)){clear(error);return;}rows=[];renderRows();showError('Odjezdy dočasně nejsou dostupné.');}
+  }catch(error){if(token!==generation||stopped)return;if([403,404,410].includes(error.status)){clear(error);return;}rows=[];if(contentReady)$('rows').replaceChildren();showError('Odjezdy dočasně nejsou dostupné.');}
   if(token===generation&&!stopped)poll=setTimeout(()=>tick(token),30000);
  }
  function resume(){if(stopped||poll!==null||abort)return;tick(generation);}
- root.addEventListener('resize',()=>{if(snapshot){size(snapshot.presentation,metrics);renderRows()}});
+ root.addEventListener('resize',()=>{if(snapshot){size(snapshot.presentation,metrics);if(contentReady)renderRows()}});
  setInterval(()=>{if(contentReady)clock()},10000);document.fonts?.ready.then(()=>{scheduleHeaderFit();scheduleRows();});
  root.EduvizeOutputRuntime.start({appId:'transport',outputId,
-  onPresentation:(presentation,m)=>{ensureContent();size(presentation,m)},
-  render:(value,m,{signal})=>{stop();stopped=false;snapshot=value;metrics=m;rows=[];page=0;document.documentElement.dataset.transportSingleStop=String(value.payload.stops.length===1);size(value.presentation,m);renderRows();scheduleHeaderFit();signal.addEventListener('abort',stop,{once:true});},
+  onPresentation:(presentation,m)=>size(presentation,m),
+  render:(value,m,{signal})=>{stop();stopped=false;snapshot=value;metrics=m;rows=[];page=0;document.documentElement.dataset.transportSingleStop=String(value.payload.stops.length===1);size(value.presentation,m);signal.addEventListener('abort',stop,{once:true});},
   onReady:()=>{resume();if(!paging)paging=setInterval(()=>{if(pageGroups.length>1&&(snapshot.presentation.interaction==='display'||pagerUnavailable())){page=(page+1)%pageGroups.length;renderRows()}},snapshot.payload.pageSeconds*1000)},
   onError:()=>{stop();showError('Ověření publikace dočasně není dostupné.');},clear});
 })(window);
