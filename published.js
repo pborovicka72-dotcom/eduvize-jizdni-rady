@@ -3,17 +3,18 @@
  const $=id=>document.getElementById(id),stage=$('stage');
  const time=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',hour:'2-digit',minute:'2-digit'});
  const date=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',weekday:'long',day:'numeric',month:'long',year:'numeric'});
- const sourceDate=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',day:'numeric',month:'numeric',year:'numeric'});
+ const sourceDate=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
  const outputId=new URL(location.href).searchParams.get('edu-output');
  let snapshot,metrics,rows=[],pageGroups=[[]],plannedStops=new Set(),page=0,poll=null,paging=null,abort=null,stopped=false,generation=0;
- let contentReady=false;
+ let contentReady=false,pager;
  function ensureContent(){
   if(contentReady)return;
   stage.replaceChildren($('transport-content').content.cloneNode(true));
   root.EduvizeAppIcons.mount(stage.querySelector('[data-edu-app-icon]'),'transport');
+  pager=$('transportPager');
   contentReady=true;
-  $('previous').onclick=()=>{page=Math.max(0,page-1);renderRows()};
-  $('next').onclick=()=>{page=Math.min(pageGroups.length-1,page+1);renderRows()};
+  pager.querySelector('#previous').onclick=()=>{page=Math.max(0,page-1);renderRows()};
+  pager.querySelector('#next').onclick=()=>{page=Math.min(pageGroups.length-1,page+1);renderRows()};
   new ResizeObserver(scheduleRows).observe($('viewport'));
   clock();
  }
@@ -29,8 +30,8 @@
  function scheduleHeaderFit(){cancelAnimationFrame(headerFitFrame);headerFitFrame=requestAnimationFrame(fitHeader);}
  function scheduleRows(){cancelAnimationFrame(rowsFrame);rowsFrame=requestAnimationFrame(()=>{if(contentReady&&snapshot&&!stopped)renderRows();});}
  function clock(){const now=new Date();$('clock').textContent=time.format(now);$('date').textContent=date.format(now);for(const node of document.querySelectorAll('[data-departure]')){const remaining=Number(node.dataset.departure)-Date.now();node.textContent=remaining<=0?'Odjíždí':Math.ceil(remaining/60000)+' min';}updateHeader();scheduleHeaderFit();}
- function stop(){generation++;clearTimeout(poll);clearInterval(paging);abort?.abort();abort=null;poll=null;paging=null;}
- function clear(error){stopped=true;stop();rows=[];const message=error?.status===410?'Výstup byl odvolán.':'Výstup není dostupný.';if(contentReady){$('rows').replaceChildren();$('station').textContent='';$('previous').parentElement.hidden=true;}showError(message);}
+ function stop(){generation++;clearTimeout(poll);paging?.();abort?.abort();abort=null;poll=null;paging=null;}
+ function clear(error){stopped=true;stop();rows=[];const message=error?.status===410?'Výstup byl odvolán.':'Výstup není dostupný.';if(contentReady){$('rows').replaceChildren();$('station').textContent='';pager.hidden=true;}showError(message);}
  function size(p,m){
   const g=m.geometry,fixed=p.mode!=='web',w=g.width,h=g.height;
   document.documentElement.dataset.outputMode=p.mode;
@@ -40,7 +41,18 @@
   document.body.classList.toggle('web-mode',!fixed);
   stage.dataset.compact=String(fixed&&(g.ratio>=2.7||(w<=1200&&h<=720)));
   stage.style.width=fixed?w+'px':'100%';stage.style.height=fixed?h+'px':'auto';stage.style.minHeight=fixed?'0':'100vh';
-  stage.style.transform=fixed?'scale('+Math.min(innerWidth/w,innerHeight/h)+')':'';
+  const scale=fixed?Math.min(innerWidth/w,innerHeight/h):1;
+  stage.style.transform=fixed?'scale('+scale+')':'';
+  stage.style.marginLeft=fixed?Math.max(0,(innerWidth-w*scale)/2)+'px':'';
+  stage.style.marginTop=fixed?Math.max(0,(innerHeight-h*scale)/2)+'px':'';
+  for(const name of ['--edu-footer-text-size','--edu-footer-control-size','--edu-footer-control-font','--edu-footer-row-height'])document.documentElement.style.removeProperty(name);
+  if(fixed){
+   const short=Math.min(w,h),control=Math.max(48,Math.min(76,short*.038));
+   document.documentElement.style.setProperty('--edu-footer-text-size',Math.max(18,Math.min(28,short*.015))+'px');
+   document.documentElement.style.setProperty('--edu-footer-control-size',control+'px');
+   document.documentElement.style.setProperty('--edu-footer-control-font',Math.max(17,Math.min(25,control*.33))+'px');
+   document.documentElement.style.setProperty('--edu-footer-row-height',control+16+'px');
+  }
   root.EduvizeTransportLayout.apply(stage,{web:!fixed},w,h);
   for(const [key,value] of Object.entries(m.header))stage.style.setProperty('--edu-header-'+key,value+'px');
   const inset=(m.header.height-m.header.icon)/2;stage.style.setProperty('--edu-header-inset',inset+'px');stage.style.setProperty('--edu-header-gap',inset+'px');
@@ -111,16 +123,22 @@
  }
  function renderRows(){
   if(!snapshot)return;
+  const interactive=snapshot.presentation.interaction==='interactive';
+  if(interactive&&!pager.isConnected)stage.querySelector('.panel').append(pager);
+  if(!interactive&&pager.isConnected)pager.remove();
   $('rows').replaceChildren();const measuredPages=paginate();if(!measuredPages)return;pageGroups=measuredPages;page=Math.min(page,pageGroups.length-1);
   for(const row of pageGroups[page])$('rows').append(rowNode(row));
   if(!rows.length){const message=document.createElement('div');message.className='message';message.textContent='V nastaveném intervalu nejsou odjezdy.';$('rows').append(message);}
   clock();
-  const interactive=snapshot.presentation.interaction==='interactive';$('previous').parentElement.hidden=pageGroups.length===1||!interactive;
-  $('page').textContent=(page+1)+' / '+pageGroups.length;$('previous').disabled=page===0;$('next').disabled=page===pageGroups.length-1;
+  pager.hidden=pageGroups.length<2||!interactive;
+  $('pagination').textContent=!interactive&&pageGroups.length>1?'Strana '+(page+1)+'/'+pageGroups.length:'';
+  pager.querySelector('#page').textContent=(page+1)+' / '+pageGroups.length;
+  pager.querySelector('#previous').disabled=page===0;
+  pager.querySelector('#next').disabled=page===pageGroups.length-1;
  }
  function pagerUnavailable(){
-  const nav=$('previous').parentElement,rect=nav.getBoundingClientRect(),bounds=stage.getBoundingClientRect();
-  return nav.hidden||!nav.getClientRects().length||getComputedStyle(nav).visibility==='hidden'||rect.bottom>bounds.bottom+1;
+  const rect=pager.getBoundingClientRect(),bounds=stage.getBoundingClientRect();
+  return pager.hidden||!pager.getClientRects().length||getComputedStyle(pager).visibility==='hidden'||rect.bottom>bounds.bottom+1;
  }
  async function tick(token){if(stopped||token!==generation)return;abort=new AbortController();
   try{
@@ -128,10 +146,11 @@
    if(token!==generation||stopped)return;
    if(value.schemaVersion!==1||!Array.isArray(value.data?.departures))throw Error('Neplatná dopravní data');
    rows=value.data.departures;plannedStops=new Set(value.data.plannedStops||[]);page=0;ensureContent();size(snapshot.presentation,metrics);renderRows();
-   const observation=new Date(value.observedAt),planned=plannedStops.size>0;
-   const age=planned?'Podklad: '+sourceDate.format(observation):'Načteno '+time.format(observation);
-   $('status').textContent=(value.stale?'Starší údaje · ':'')+(value.complete?'':'Část zastávek není dostupná · ')+(rows.length?(planned?'Plánované odjezdy · ':'')+age:'Žádné odjezdy v nastaveném intervalu. '+age);
-   $('dot').classList.toggle('error',value.stale||!value.complete);
+   const observation=new Date(value.observedAt),planned=plannedStops.size>0,missing=value.data.missingStops||[];
+   const liveFailure=planned||!value.complete;
+   $('status').textContent=missing.length?'Chybí ověřená data: '+missing.join(', '):liveFailure?'Plánované odjezdy ČR · živé údaje pouze u označených spojů':value.stale?'Pozor: jízdní řády nejsou aktuálně obnovené':'Živá data PID · Golemio';
+   $('dot').classList.toggle('error',liveFailure||value.stale||missing.length>0);
+   $('updated').textContent=Number.isFinite(observation.getTime())?(snapshot.payload.source==='cz_gtfs'?'Zdroje ČR ověřeny: ':'Data PID: ')+sourceDate.format(observation):snapshot.payload.source==='cz_gtfs'?'Čas kontroly zdrojů ČR není dostupný':'Čas aktualizace není dostupný';
 
   }catch(error){if(token!==generation||stopped)return;if([403,404,410].includes(error.status)){clear(error);return;}rows=[];if(contentReady)$('rows').replaceChildren();showError('Odjezdy dočasně nejsou dostupné.');}
   if(token===generation&&!stopped)poll=setTimeout(()=>tick(token),30000);
@@ -142,6 +161,6 @@
  root.EduvizeOutputRuntime.start({appId:'transport',outputId,
   onPresentation:(presentation,m)=>size(presentation,m),
   render:(value,m,{signal})=>{stop();stopped=false;snapshot=value;metrics=m;rows=[];page=0;document.documentElement.dataset.transportSingleStop=String(value.payload.stops.length===1);size(value.presentation,m);signal.addEventListener('abort',stop,{once:true});},
-  onReady:()=>{resume();if(!paging)paging=setInterval(()=>{if(pageGroups.length>1&&(snapshot.presentation.interaction==='display'||pagerUnavailable())){page=(page+1)%pageGroups.length;renderRows()}},snapshot.payload.pageSeconds*1000)},
+  onReady:()=>{resume();if(!paging)paging=root.EduvizePageTiming.firstInterval(()=>{if(pageGroups.length>1&&(snapshot.presentation.interaction==='display'||pagerUnavailable())){page=(page+1)%pageGroups.length;renderRows()}},snapshot.payload.pageSeconds*1000,stage)},
   onError:()=>{stop();showError('Ověření publikace dočasně není dostupné.');},clear});
 })(window);
