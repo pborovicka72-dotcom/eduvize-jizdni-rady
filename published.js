@@ -1,10 +1,61 @@
-/* Public transport output uses the same layout as the live preview and only scoped published data. */
+/* One transport row and pagination renderer for the editor and public output. */
+(function(root){'use strict';
+ const text=(tag,cls,value)=>{const node=document.createElement(tag);node.className=cls;node.textContent=String(value??'—');return node;};
+ const tidy=value=>String(value||'—').replace(/,\s*/g,', ').replace(/žel\.\s*st\./gi,'žel. st.').replace(/\s+/g,' ').trim();
+ const paths={
+  bus:'M5 17V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2ZM5 11h14M8 15h.01M16 15h.01M8 19v2M16 19v2',
+  tram:'M5 17V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2ZM5 11h14M8 15h.01M16 15h.01M8 19l-2 2M16 19l2 2M9 2h6',
+  train:'M5 16V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3ZM5 11h14M8 15h.01M16 15h.01M8 19l-2 3M16 19l2 3',
+  metro:'M5 16V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3ZM5 11h14M8 15h.01M16 15h.01M8 19l-2 3M16 19l2 3',
+  ferry:'M3 17l3 3 6-2 6 2 3-3-3-7H6l-3 7ZM12 3v7M8 6h8M2 22c2-1 4-1 6 0 2-1 4-1 6 0 2-1 4-1 6 0',
+  funicular:'M5 17 7 8h10l2 9-2 2H7l-2-2ZM7 13h10M8 19l-2 3M16 19l2 3M12 8V2',
+  other:'M12 3v18M3 12h18'
+ };
+ function badge(row){
+  const line=String(row.line||'—').trim(),type=Number(row.route_type),node=document.createElement('span');node.className='route';
+  let kind='other',label='spoj';
+  if(type===1){kind='metro';label='metro';node.classList.add(['A','B','C'].includes(line.toUpperCase())?'metro-'+line.toLowerCase():'unknown');}
+  else if(type===0||type===900){kind='tram';label='tramvaj';node.classList.add('tram');}
+  else if(type===2||type>=100&&type<200){kind='train';label='vlak';node.classList.add('train');}
+  else if(type===11){kind='bus';label='trolejbus';node.classList.add('trolleybus');}
+  else if(type===3||type>=700&&type<800){kind='bus';label='autobus';}
+  else if(type===4||type>=1000&&type<1100){kind='ferry';label='přívoz';node.classList.add('ferry');}
+  else if(type===7||type>=1300&&type<1400){kind='funicular';label='lanovka';node.classList.add('funicular');}
+  else node.classList.add('unknown');
+  node.style.setProperty('--route-number-scale',String(Math.min(1,4.2/Math.max(1,[...line].length))));
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('width','20');icon.setAttribute('height','20');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.8');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');icon.setAttribute('aria-hidden','true');icon.classList.add('route-icon');
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',paths[kind]);icon.append(path);
+  node.append(icon,text('span','route-number',line));node.setAttribute('aria-label',label+' '+line);node.title=label+' '+line;return node;
+ }
+ function row(row,{stops,realtime,timeFormat}){
+  const node=document.createElement('div');node.className='departure';
+  const scheduled=Date.parse(row.scheduled_at),predicted=Date.parse(row.predicted_at),shift=realtime.delaySeconds(row);
+  const changed=!row.is_canceled&&row.realtime_available&&Number.isFinite(predicted)&&Number.isFinite(shift)&&Math.abs(shift)>=60;
+  const timeCell=text('span','time',timeFormat.format(new Date(changed?predicted:scheduled)));
+  if(changed){node.classList.add('has-time-change');timeCell.classList.add(shift>0?'is-delayed':'is-early');timeCell.append(text('small','time-shift',realtime.label(row)));}
+  if(row.is_canceled){node.classList.add('is-canceled');timeCell.append(text('small','time-shift','Odřeknuto'));}
+  node.append(timeCell,badge(row),text('span','destination',tidy(row.destination)));
+  if(stops.length!==1)node.append(text('span','stop',tidy(row.stop_name)));
+  const countdown=text('span','countdown','—');if(!row.is_canceled)countdown.dataset.departure=String(Date.parse(realtime.actual(row)));
+  node.append(countdown);return node;
+ }
+ function paginate(items,createRow,viewport,container){
+  if(!viewport.clientHeight)return null;
+  const measured=items.map(item=>{const node=createRow(item);container.append(node);return {item,node};}),available=viewport.clientHeight;
+  const result=[];let current=[],used=0;
+  for(const {item,node} of measured){const style=getComputedStyle(node),height=node.offsetHeight+parseFloat(style.marginBottom||0);if(current.length&&used+height>available+.5){result.push(current);current=[];used=0;}current.push(item);used+=height;}
+  container.replaceChildren();if(current.length)result.push(current);return result.length?result:[[]];
+ }
+ root.EduvizeTransportView=Object.freeze({row,paginate});
+})(window);
+/* Public transport output uses the same view as the editor and only scoped published data. */
 (function(root){'use strict';
  const $=id=>document.getElementById(id),stage=$('stage');
  const time=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',hour:'2-digit',minute:'2-digit'});
  const date=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',weekday:'long',day:'numeric',month:'long',year:'numeric'});
  const sourceDate=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
  const outputId=new URL(location.href).searchParams.get('edu-output');
+ if(!outputId||!stage)return;
  let snapshot,metrics,rows=[],pageGroups=[[]],plannedStops=new Set(),page=0,poll=null,paging=null,abort=null,stopped=false,generation=0;
  let contentReady=false,pager;
  function ensureContent(){
@@ -59,21 +110,6 @@
   for(const [key,value] of Object.entries(m.text))stage.style.setProperty('--edu-text-'+key,value+'px');
   scheduleHeaderFit();
  }
- function routeKind(row){
-  const type=Number(row.route_type),line=String(row.line||'—').trim();
-  if(type===1)return ['metro',['A','B','C'].includes(line.toUpperCase())?'metro-'+line.toLowerCase():'unknown'];
-  if(type===0||type===900)return ['tram','tram'];
-  if(type===2||type>=100&&type<200)return ['train','train'];
-  if(type===11)return ['bus','trolleybus'];
-  if(type===4||type>=1000&&type<1100)return ['ferry','ferry'];
-  if(type===7||type>=1300&&type<1400)return ['funicular','funicular'];
-  return ['bus',type===3||type>=700&&type<800?'':'unknown'];
- }
- function routeIcon(kind){
-  const paths={bus:'M5 17V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2ZM5 11h14M8 15h.01M16 15h.01M8 19v2M16 19v2',tram:'M5 17V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2ZM5 11h14M8 19l-2 2M16 19l2 2',train:'M5 16V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3ZM5 11h14M8 19l-2 3M16 19l2 3',metro:'M5 16V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3ZM5 11h14M8 19l-2 3M16 19l2 3',ferry:'M3 17l3 3 6-2 6 2 3-3-3-7H6l-3 7ZM12 3v7M8 6h8',funicular:'M5 17 7 8h10l2 9-2 2H7l-2-2ZM7 13h10M8 19l-2 3M16 19l2 3'};
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.8');svg.setAttribute('aria-hidden','true');
-  const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',paths[kind]||paths.bus);svg.append(path);return svg;
- }
  function delaySeconds(row){
   if(!row.realtime_available)return null;
   const scheduled=Date.parse(row.scheduled_at),predicted=Date.parse(row.predicted_at);
@@ -87,39 +123,11 @@
   if(Math.abs(seconds)<60)return 'Včas';
   return (seconds>0?'+':'−')+Math.floor(Math.abs(seconds)/60)+' min';
  }
- function rowNode(row){
-  const line=document.createElement('div');line.className='departure';if(row.is_canceled)line.classList.add('is-canceled');
-  const scheduled=Date.parse(row.scheduled_at),predicted=Date.parse(row.predicted_at),shift=delaySeconds(row);
-  const changed=!row.is_canceled&&row.realtime_available&&Number.isFinite(predicted)&&Number.isFinite(shift)&&Math.abs(shift)>=60;
-  const timeCell=text('time',time.format(new Date(changed?predicted:scheduled)));
-  if(changed){line.classList.add('has-time-change');timeCell.classList.add(shift>0?'is-delayed':'is-early');timeCell.append(text('time-shift',delayLabel(row)));}
-  if(row.is_canceled)timeCell.append(text('time-shift','Odřeknuto'));
-  const route=document.createElement('span');route.className='route';const [kind,color]=routeKind(row);if(color)route.classList.add(color);route.style.setProperty('--route-number-scale',String(Math.min(1,4.2/Math.max(1,[...String(row.line||'—').trim()].length))));route.append(routeIcon(kind),text('route-number',row.line));
-  const destination=text('destination',tidy(row.destination)),stopName=text('stop',tidy(row.stop_name));
-  const count=text('countdown','—');if(!row.is_canceled)count.dataset.departure=String(Date.parse(row.predicted_at||row.scheduled_at));
-  line.append(timeCell,route,destination);
-  if(snapshot.payload.stops.length!==1)line.append(stopName);
-  line.append(count);
-  return line;
- }
- function paginateRows(items,createRow,viewport,container){
-  if(!viewport.clientHeight)return null;
-  const measured=items.map(item=>{const node=createRow(item);container.append(node);return {item,node};});
-  const available=viewport.clientHeight;
-  const result=[];let current=[],used=0;
-  for(const {item,node} of measured){
-   const style=getComputedStyle(node);
-   const height=node.offsetHeight+parseFloat(style.marginBottom||0);
-   if(current.length&&used+height>available+.5){result.push(current);current=[];used=0;}
-   current.push(item);used+=height;
-  }
-  container.replaceChildren();
-  if(current.length)result.push(current);
-  return result.length?result:[[]];
- }
+ const publicRealtime=Object.freeze({delaySeconds,actual:row=>row.predicted_at||row.scheduled_at,label:delayLabel});
+ function rowNode(row){return root.EduvizeTransportView.row(row,{stops:snapshot.payload.stops,realtime:publicRealtime,timeFormat:time});}
   function paginate(){
   if(snapshot.presentation.mode==='web')return [rows];
-  return paginateRows(rows,row=>rowNode(row),$('viewport'),$('rows'));
+  return root.EduvizeTransportView.paginate(rows,rowNode,$('viewport'),$('rows'));
  }
  function renderRows(){
   if(!snapshot)return;
