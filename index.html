@@ -88,7 +88,7 @@ if(!Array.isArray(data.departures))throw new Error('Neplatná data PID');const g
 updateHeader();
 function applyTransportLayout(){const frame=window.frameElement,width=innerWidth||Number(frame?.getAttribute('data-preview-width'))||document.documentElement.clientWidth,height=innerHeight||Number(frame?.getAttribute('data-preview-height'))||document.documentElement.clientHeight;if(width>0&&height>0)window.EduvizeTransportLayout.apply(document.body,{web:document.body.classList.contains('web-mode')},width,height)}
 applyTransportLayout();window.addEventListener('resize',()=>{applyTransportLayout();repaginate()});document.fonts?.ready.then(repaginate);
-updateClock();load();setInterval(()=>{updateClock();updateCountdowns();if(automaticLimit)updateHeader()},10000);setInterval(load,30000);setInterval(()=>{if(!showAll&&pages.length>1&&(!window.EduvizeOutputModes.isInteractive()||pagerUnavailable())){pageIndex=(pageIndex+1)%pages.length;render()}},pageSeconds*1000);new ResizeObserver(()=>repaginate()).observe($('viewport'));
+updateClock();load();setInterval(()=>{updateClock();updateCountdowns();if(automaticLimit)updateHeader()},10000);setInterval(load,30000);window.EduvizeTransportView.firstInterval(()=>{if(!showAll&&pages.length>1&&(!window.EduvizeOutputModes.isInteractive()||pagerUnavailable())){pageIndex=(pageIndex+1)%pages.length;render()}},pageSeconds*1000,$('viewport'));new ResizeObserver(()=>repaginate()).observe($('viewport'));
 </script>
 <script src="/eduvize-styly/design-system/segment-display.js?v=71d22a46bba8006dd932"></script></body>
 </html>
