@@ -46,7 +46,11 @@
   for(const {item,node} of measured){const style=getComputedStyle(node),height=node.offsetHeight+parseFloat(style.marginBottom||0);if(current.length&&used+height>available+.5){result.push(current);current=[];used=0;}current.push(item);used+=height;}
   container.replaceChildren();if(current.length)result.push(current);return result.length?result:[[]];
  }
- root.EduvizeTransportView=Object.freeze({row,paginate});
+ function firstInterval(callback,ms,key){
+  if(root.EduvizePageTiming?.firstInterval)return root.EduvizePageTiming.firstInterval(callback,ms,key);
+  const timer=root.setInterval(callback,ms);return()=>root.clearInterval(timer);
+ }
+ root.EduvizeTransportView=Object.freeze({row,paginate,firstInterval});
 })(window);
 /* Public transport output uses the same view as the editor and only scoped published data. */
 (function(root){'use strict';
@@ -169,6 +173,6 @@
  root.EduvizeOutputRuntime.start({appId:'transport',outputId,
   onPresentation:(presentation,m)=>size(presentation,m),
   render:(value,m,{signal})=>{stop();stopped=false;snapshot=value;metrics=m;rows=[];page=0;document.documentElement.dataset.transportSingleStop=String(value.payload.stops.length===1);size(value.presentation,m);signal.addEventListener('abort',stop,{once:true});},
-  onReady:()=>{resume();if(!paging)paging=root.EduvizePageTiming.firstInterval(()=>{if(pageGroups.length>1&&(snapshot.presentation.interaction==='display'||pagerUnavailable())){page=(page+1)%pageGroups.length;renderRows()}},snapshot.payload.pageSeconds*1000,stage)},
+  onReady:()=>{resume();if(!paging)paging=root.EduvizeTransportView.firstInterval(()=>{if(pageGroups.length>1&&(snapshot.presentation.interaction==='display'||pagerUnavailable())){page=(page+1)%pageGroups.length;renderRows()}},snapshot.payload.pageSeconds*1000,stage)},
   onError:()=>{stop();showError('Ověření publikace dočasně není dostupné.');},clear});
 })(window);
