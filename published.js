@@ -10,6 +10,7 @@
  function ensureContent(){
   if(contentReady)return;
   stage.replaceChildren($('transport-content').content.cloneNode(true));
+  root.EduvizeAppIcons.mount(stage.querySelector('[data-edu-app-icon]'),'transport');
   contentReady=true;
   $('previous').onclick=()=>{page=Math.max(0,page-1);renderRows()};
   $('next').onclick=()=>{page=Math.min(pageGroups.length-1,page+1);renderRows()};
