@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Jízdní řády · Eduvize</title>
-  <style>html,body{min-height:100%;margin:0;background:#eaf4f8}#stage{visibility:hidden}#loading{position:fixed;inset:0;display:grid;place-items:center;color:#15354a;font:18px system-ui,sans-serif}#loading[hidden]{display:none}</style>
+  <style>html,body{min-height:100%;margin:0;background:#eaf4f8}</style>
   <script>/* Use this output's last verified theme before its first painted frame. */
   (function(){try{var id=new URL(location.href).searchParams.get('edu-output');if(!/^[a-f0-9]{32}$/.test(id||''))return;var theme=JSON.parse(localStorage.getItem('eduvize-public-theme:'+id)||'null');var roles={background:'bg',text:'text',muted:'muted',surface:'surface',primary:'primary',primaryText:'primary-text',secondary:'secondary',secondaryText:'secondary-text',accent:'accent',border:'border'};for(var key in roles){var value=theme?.colors?.[key];if(!/^#[a-f0-9]{6}$/i.test(value||''))return;}for(var key in roles)document.documentElement.style.setProperty('--ev-'+roles[key],theme.colors[key]);}catch(_){}})();
   </script>
@@ -21,12 +21,12 @@
   <script defer src="/eduvize-styly/design-system/transport-layout.js?v=20261202-single-stop-r3"></script>
   <script defer src="/eduvize-styly/design-system/app-icons.js"></script>
   <script defer src="/eduvize-styly/design-system/output-runtime.js?v=20261204-theme-before-render-r1"></script>
-  <script defer src="./published.js?v=20261204-row-parity-r1"></script>
+  <script defer src="./published.js?v=20261204-first-frame-r2"></script>
   <script src="/_environment.js?v=20261130-all-shells-r3" defer></script>
 </head>
 <body>
-  <p id="loading" role="status">Načítám jízdní řády…</p>
-  <main id="stage" class="page">
+  <main id="stage" class="page"></main>
+  <template id="transport-content">
     <section class="panel" aria-label="Odjezdy">
       <header class="head edu-output-header">
         <div class="identity edu-header-group">
@@ -38,15 +38,15 @@
       <div class="body">
         <div class="table-header"><span>Odjezd</span><span>Linka</span><span class="destination-heading">Směr</span><span class="stop-heading">Zastávka</span><span id="count-heading">Za</span></div>
         <div class="departures-viewport" id="viewport">
-          <div id="rows"><div class="message">Načítám publikovaný výstup…</div></div>
+          <div id="rows"></div>
         </div>
       </div>
       <footer class="footer">
-        <span class="state"><span class="dot" id="dot"></span><span id="status" role="status">Načítám publikovaný výstup…</span></span>
+        <span class="state"><span class="dot" id="dot"></span><span id="status" role="status"></span></span>
         <span class="footer-caption">Plánované časy ČR · CIS JŘ · Ministerstvo dopravy / živé údaje PID · Golemio / IDS JMK · KORDIS JMK a město Brno</span>
         <nav aria-label="Stránkování"><button id="previous" type="button">Předchozí</button><span id="page"></span><button id="next" type="button">Další</button></nav>
       </footer>
     </section>
-  </main>
+  </template>
 </body>
 </html>
