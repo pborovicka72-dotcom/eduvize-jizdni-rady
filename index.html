@@ -12,7 +12,9 @@
  var key='eduvize-active-theme-v1', map={background:'bg',text:'text',surface:'surface',muted:'muted',primary:'primary',primaryText:'primary-text',secondary:'secondary',secondaryText:'secondary-text',accent:'accent',border:'border'};
  try{
   if(document.documentElement.dataset.eduTheme==='standard')return;
-  var theme=null; // Published profile styling is supplied by the shared resolver.
+  var selected=new URL(location.href).searchParams.get('edu-profile')||localStorage.getItem('eduvize-profile-selection-v1')||'';
+  var profile=/^[a-f0-9]{32}$/.test(selected)?selected:'';
+  var theme=JSON.parse(localStorage.getItem(key+':'+(profile||'global'))||'null');
   if(!theme?.colors)return;
   var style=document.documentElement.style;
   for(var name in map){var value=theme.colors[name];if(/^#[0-9a-f]{6}$/i.test(value||''))style.setProperty('--ev-'+map[name],value);}
