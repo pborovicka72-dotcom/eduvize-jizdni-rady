@@ -11,17 +11,17 @@
   <link rel="stylesheet" href="/eduvize-styly/design-system/admin-tokens.css?v=20261119-loading-unified-r1">
   <link rel="stylesheet" href="/eduvize-styly/design-system/transport.css?v=20261203-rows-46-r1">
   <link rel="stylesheet" href="/eduvize-styly/design-system/app-icons.css">
-  <link rel="stylesheet" href="/eduvize-styly/design-system/output-header.css?v=20261204-transport-shared-view-r1">
+  <link rel="stylesheet" href="/eduvize-styly/design-system/output-header.css?v=20261203-transport-footer-r2">
   <link rel="stylesheet" href="/eduvize-styly/design-system/kiosk-output.css?v=20261203-kiosk-reading-r1">
   <link rel="stylesheet" href="/eduvize-styly/design-system/output-integrity.css?v=20261202-segment-footer-r1">
-  <link rel="stylesheet" href="./published.css?v=20261204-shared-transport-view-r1">
+  <link rel="stylesheet" href="./published.css?v=20261202-single-stop-r3">
   <script defer src="/eduvize-styly/design-system/output-client.js"></script>
   <script defer src="/eduvize-styly/design-system/segment-profile.js?v=20261203-kiosk-reading-r3"></script>
   <script defer src="/eduvize-styly/design-system/nsp-geometry.js"></script>
   <script defer src="/eduvize-styly/design-system/transport-layout.js?v=20261202-single-stop-r3"></script>
   <script defer src="/eduvize-styly/design-system/app-icons.js"></script>
   <script defer src="/eduvize-styly/design-system/output-runtime.js?v=20261204-first-page-delay-r1"></script>
-  <script defer src="./published.js?v=20261204-shared-transport-view-r1"></script>
+  <script defer src="./published.js?v=20261204-first-page-delay-r1"></script>
   <script src="/_environment.js?v=20261130-all-shells-r3" defer></script>
 </head>
 <body>
@@ -43,11 +43,9 @@
       </div>
       <footer class="footer">
         <span class="state"><span class="dot" id="dot"></span><span id="status" role="status"></span></span>
-        <span class="footer-caption"><a href="https://portal.cisjr.cz/pub/netex/">Jízdní řády ČR · CIS JŘ · Ministerstvo dopravy</a></span>
-        <span id="pagination" class="pagination"></span>
-        <span id="updated" class="updated"></span>
+        <span class="footer-caption">Plánované časy ČR · CIS JŘ · Ministerstvo dopravy / živé údaje PID · Golemio / IDS JMK · KORDIS JMK a město Brno</span>
+        <nav aria-label="Stránkování"><button id="previous" type="button">Předchozí</button><span id="page"></span><button id="next" type="button">Další</button></nav>
       </footer>
-      <nav id="transportPager" class="edu-kiosk-pagination" aria-label="Stránkování odjezdů" hidden><button id="previous" type="button">← Předchozí</button><span id="page" class="edu-pagination-status" aria-live="polite"></span><button id="next" type="button">Další →</button></nav>
     </section>
   </template>
 </body>
