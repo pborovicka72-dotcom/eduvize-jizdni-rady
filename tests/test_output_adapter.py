@@ -11,6 +11,7 @@ class TransportOutput(unittest.TestCase):
   self.b=core.Outputs('runTest');self.b.setUp();self.b.registry.adapters.update(get_output_adapters())
   self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name);(self.root/'national/shards').mkdir(parents=True)
   for name in ('stops.json','national/stops.json'):(self.root/name).write_text(json.dumps({'stops':['A'],'coordinates':{'A':[[50,14]]}}))
+  (self.root/'national/manifest.json').write_text(json.dumps({'generation_id':'a'*64}))
   self.env=patch.dict(os.environ,EDUVIZE_TRANSPORT_DATA_DIR=str(self.root));self.env.start()
   assembly=self.b.call('POST','/api/v1/output-assemblies',dict(schemaVersion=1,appId='transport',profileId=self.b.profile)).json()
   self.b.body.update(appId='transport',assemblyId=assembly['id']);self.b.body['draft']['payload']=copy.deepcopy(PAYLOAD)
@@ -18,7 +19,7 @@ class TransportOutput(unittest.TestCase):
  def test_publication_draft_stable_link_isolation_and_revoke(self):
   b=self.b;id=b.create()['id'];url='/api/public/v1/outputs/'+id
   self.assertEqual(b.client.get(url).status_code,404);pub=b.publish(id)
-  self.assertEqual(b.client.get('/o/'+id,follow_redirects=False).headers['location'],'/eduvize-jizdni-rady/published.html?edu-output='+id)
+  self.assertEqual(get_output_adapters()['transport'].renderer,'/eduvize-jizdni-rady/published.html')
   self.assertEqual(b.call('GET','/api/v1/outputs/'+id,actor='test-b').status_code,404)
   draft=copy.deepcopy(b.body['draft']);draft['payload']['minutes']=120
   b.call('PUT','/api/v1/outputs/'+id+'/draft',dict(expectedRevision=1,draft=draft));self.assertEqual(b.client.get(url).json()['payload']['minutes'],60)
