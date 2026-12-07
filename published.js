@@ -39,12 +39,14 @@
   const countdown=text('span','countdown','—');if(!row.is_canceled)countdown.dataset.departure=String(Date.parse(realtime.actual(row)));
   node.append(countdown);return node;
  }
- function paginate(items,createRow,viewport,container){
+ function paginate(items,createRow,viewport,container,automatic=false){
   if(!viewport.clientHeight)return null;
   const measured=items.map(item=>{const node=createRow(item);container.append(node);return {item,node};}),available=viewport.clientHeight;
   const result=[];let current=[],used=0;
   for(const {item,node} of measured){const style=getComputedStyle(node),height=node.offsetHeight+parseFloat(style.marginBottom||0);if(current.length&&used+height>available+.5){result.push(current);current=[];used=0;}current.push(item);used+=height;}
-  container.replaceChildren();if(current.length)result.push(current);return result.length?result:[[]];
+  container.replaceChildren();if(current.length)result.push(current);
+  const pages=result.length?result:[[]];
+  return automatic?pages.slice(0,1):pages;
  }
  function firstInterval(callback,ms,key){
   if(root.EduvizePageTiming?.firstInterval)return root.EduvizePageTiming.firstInterval(callback,ms,key);
@@ -131,7 +133,7 @@
  function rowNode(row){return root.EduvizeTransportView.row(row,{stops:snapshot.payload.stops,realtime:publicRealtime,timeFormat:time});}
   function paginate(){
   if(snapshot.presentation.mode==='web')return [rows];
-  return root.EduvizeTransportView.paginate(rows,rowNode,$('viewport'),$('rows'));
+  return root.EduvizeTransportView.paginate(rows,rowNode,$('viewport'),$('rows'),snapshot.payload.limit===0);
  }
  function renderRows(){
   if(!snapshot)return;
