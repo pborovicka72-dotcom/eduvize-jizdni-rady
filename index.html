@@ -76,7 +76,7 @@ function pagerUnavailable(){const rect=transportNav.getBoundingClientRect(),boun
 function repaginate(){
 if(showAll){pages=[allDepartures];pageIndex=0;render();return}
 const root=$('departures');root.replaceChildren();
-pages=window.EduvizeTransportView.paginate(allDepartures,buildRow,$('viewport'),root);
+pages=window.EduvizeTransportView.paginate(allDepartures,buildRow,$('viewport'),root,automaticLimit);
 if(!pages)return;
 pageIndex=Math.min(pageIndex,pages.length-1);render();
 }
