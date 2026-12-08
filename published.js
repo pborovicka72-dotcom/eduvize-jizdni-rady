@@ -52,14 +52,38 @@
   if(root.EduvizePageTiming?.firstInterval)return root.EduvizePageTiming.firstInterval(callback,ms,key);
   const timer=root.setInterval(callback,ms);return()=>root.clearInterval(timer);
  }
- root.EduvizeTransportView=Object.freeze({row,paginate,firstInterval});
+ const checkedFormat=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+ function footer({message,shortMessage='Plánované odjezdy, živé údaje označeny',kind='',checked,source='cz_gtfs'}){
+  const get=id=>document.getElementById(id),dot=get('dot'),credit=get('footer-caption');
+  get('status').textContent=message;
+  get('status-short').textContent=shortMessage;
+  dot.className='dot '+kind;
+  const date=checked==null?new Date(NaN):checked instanceof Date?checked:new Date(checked);
+  const valid=Number.isFinite(date.getTime());
+  get('updated').textContent=valid?(source==='cz_gtfs'?'Zdroje ČR ověřeny: ':'Data PID: ')+checkedFormat.format(date):'Čas ověření není dostupný';
+  get('updated-short').textContent=valid?'Ověřeno: '+checkedFormat.format(date):'Ověření není dostupné';
+  if(source==='cz_gtfs'){
+   const link=document.createElement('a');link.href='https://portal.cisjr.cz/pub/netex/';link.textContent='Jízdní řády ČR · CIS JŘ · Ministerstvo dopravy';credit.replaceChildren(link);
+  }else credit.textContent='Živá data PID · Golemio';
+ }
+ function compactFooter(width,height){const node=document.querySelector('.footer');if(node)node.dataset.compact=String(width<1800||height<800);}
+ async function nationalCheckedAt(){
+  try{
+   const base='/eduvize-jizdni-rady/data/';
+   const [checkResponse,manifestResponse]=await Promise.all([fetch(base+'national-check.json',{cache:'no-store'}),fetch(base+'national/manifest.json',{cache:'no-store'})]);
+   if(!checkResponse.ok||!manifestResponse.ok)return null;
+   const [check,manifest]=await Promise.all([checkResponse.json(),manifestResponse.json()]);
+   const timestamp=Date.parse(check.checked_at||'');
+   return check.schemaVersion===1&&check.generation_id===manifest.generation_id&&Number.isFinite(timestamp)&&timestamp<=Date.now()+60000?check.checked_at:null;
+  }catch{return null;}
+ }
+ root.EduvizeTransportView=Object.freeze({row,paginate,firstInterval,footer,compactFooter,nationalCheckedAt});
 })(window);
 /* Public transport output uses the same view as the editor and only scoped published data. */
 (function(root){'use strict';
  const $=id=>document.getElementById(id),stage=$('stage');
  const time=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',hour:'2-digit',minute:'2-digit'});
  const date=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',weekday:'long',day:'numeric',month:'long',year:'numeric'});
- const sourceDate=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
  const outputId=new URL(location.href).searchParams.get('edu-output');
  if(!outputId||!stage)return;
  let snapshot,metrics,rows=[],pageGroups=[[]],plannedStops=new Set(),page=0,poll=null,paging=null,abort=null,stopped=false,generation=0;
@@ -69,6 +93,7 @@
   stage.replaceChildren($('transport-content').content.cloneNode(true));
   root.EduvizeAppIcons.mount(stage.querySelector('[data-edu-app-icon]'),'transport');
   pager=$('transportPager');
+  stage.querySelector('.footer').append(pager);
   contentReady=true;
   pager.querySelector('#previous').onclick=()=>{page=Math.max(0,page-1);renderRows()};
   pager.querySelector('#next').onclick=()=>{page=Math.min(pageGroups.length-1,page+1);renderRows()};
@@ -77,7 +102,7 @@
  }
  function showError(message){
   if(!contentReady){const node=document.createElement('p');node.className='message';node.setAttribute('role','status');node.textContent=message;stage.replaceChildren(node);return;}
-  $('status').textContent=message;$('dot').classList.add('error');
+  root.EduvizeTransportView.footer({message,shortMessage:message,kind:'error',source:snapshot?.payload?.source});
  }
  const text=(className,value)=>{const node=document.createElement('span');node.className=className;node.textContent=String(value??'—');return node;};
  const tidy=value=>String(value||'—').replace(/,\s*/g,', ').replace(/žel\.\s*st\./gi,'žel. st.').replace(/\s+/g,' ').trim();
@@ -97,6 +122,7 @@
   document.documentElement.classList.toggle('web-output',!fixed);
   document.body.classList.toggle('web-mode',!fixed);
   stage.dataset.compact=String(fixed&&(g.ratio>=2.7||(w<=1200&&h<=720)));
+  root.EduvizeTransportView.compactFooter(w,h);
   stage.style.width=fixed?w+'px':'100%';stage.style.height=fixed?h+'px':'auto';stage.style.minHeight=fixed?'0':'100vh';
   const scale=fixed?Math.min(innerWidth/w,innerHeight/h):1;
   stage.style.transform=fixed?'scale('+scale+')':'';
@@ -138,8 +164,6 @@
  function renderRows(){
   if(!snapshot)return;
   const interactive=snapshot.presentation.interaction==='interactive';
-  if(interactive&&!pager.isConnected)stage.querySelector('.panel').append(pager);
-  if(!interactive&&pager.isConnected)pager.remove();
   $('rows').replaceChildren();const measuredPages=paginate();if(!measuredPages)return;pageGroups=measuredPages;page=Math.min(page,pageGroups.length-1);
   for(const row of pageGroups[page])$('rows').append(rowNode(row));
   if(!rows.length){const message=document.createElement('div');message.className='message';message.textContent='V nastaveném intervalu nejsou odjezdy.';$('rows').append(message);}
@@ -160,11 +184,11 @@
    if(token!==generation||stopped)return;
    if(value.schemaVersion!==1||!Array.isArray(value.data?.departures))throw Error('Neplatná dopravní data');
    rows=value.data.departures;plannedStops=new Set(value.data.plannedStops||[]);page=0;ensureContent();size(snapshot.presentation,metrics);renderRows();
-   const observation=new Date(value.observedAt),planned=plannedStops.size>0,missing=value.data.missingStops||[];
+   const observation=snapshot.payload.source==='cz_gtfs'?await root.EduvizeTransportView.nationalCheckedAt():value.observedAt,planned=plannedStops.size>0,missing=value.data.missingStops||[];
+   if(token!==generation||stopped)return;
    const liveFailure=planned||!value.complete;
-   $('status').textContent=missing.length?'Chybí ověřená data: '+missing.join(', '):liveFailure?'Plánované odjezdy ČR · živé údaje pouze u označených spojů':value.stale?'Pozor: jízdní řády nejsou aktuálně obnovené':'Živá data PID · Golemio';
-   $('dot').classList.toggle('error',liveFailure||value.stale||missing.length>0);
-   $('updated').textContent=Number.isFinite(observation.getTime())?(snapshot.payload.source==='cz_gtfs'?'Zdroje ČR ověřeny: ':'Data PID: ')+sourceDate.format(observation):snapshot.payload.source==='cz_gtfs'?'Čas kontroly zdrojů ČR není dostupný':'Čas aktualizace není dostupný';
+   const message=missing.length?'Chybí ověřená data: '+missing.join(', '):liveFailure?'Plánované odjezdy ČR · živé údaje pouze u označených spojů':value.stale?'Pozor: jízdní řády nejsou aktuálně obnovené':'Živá data PID · Golemio';
+   root.EduvizeTransportView.footer({message,shortMessage:missing.length||value.stale?message:undefined,kind:liveFailure||value.stale||missing.length?'error':'',checked:observation,source:snapshot.payload.source});
 
   }catch(error){if(token!==generation||stopped)return;if([403,404,410].includes(error.status)){clear(error);return;}rows=[];if(contentReady)$('rows').replaceChildren();showError('Odjezdy dočasně nejsou dostupné.');}
   if(token===generation&&!stopped)poll=setTimeout(()=>tick(token),30000);
