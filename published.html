@@ -9,9 +9,9 @@
   (function(){try{var id=new URL(location.href).searchParams.get('edu-output');if(!/^[a-f0-9]{32}$/.test(id||''))return;var theme=JSON.parse(localStorage.getItem('eduvize-public-theme:'+id)||'null');var roles={background:'bg',text:'text',muted:'muted',surface:'surface',primary:'primary',primaryText:'primary-text',secondary:'secondary',secondaryText:'secondary-text',accent:'accent',border:'border'};for(var key in roles){var value=theme?.colors?.[key];if(!/^#[a-f0-9]{6}$/i.test(value||''))return;}for(var key in roles)document.documentElement.style.setProperty('--ev-'+roles[key],theme.colors[key]);}catch(_){}})();
   </script>
   <link rel="stylesheet" href="/eduvize-styly/design-system/admin-tokens.css?v=20261206-shared-transport-r2">
-  <link rel="stylesheet" href="/eduvize-styly/design-system/transport.css?v=20261208-transport-footer-r2">
+  <link rel="stylesheet" href="/eduvize-styly/design-system/transport.css?v=20261208-transport-footer-r3">
   <link rel="stylesheet" href="/eduvize-styly/design-system/app-icons.css">
-  <link rel="stylesheet" href="/eduvize-styly/design-system/output-header.css?v=20261208-transport-footer-r1">
+  <link rel="stylesheet" href="/eduvize-styly/design-system/output-header.css?v=20261208-transport-footer-r3">
   <link rel="stylesheet" href="/eduvize-styly/design-system/kiosk-output.css?v=20261206-shared-transport-r2">
   <link rel="stylesheet" href="/eduvize-styly/design-system/output-integrity.css?v=20261208-transport-footer-r1">
   <link rel="stylesheet" href="./published.css?v=20261208-transport-footer-r2">
@@ -21,7 +21,7 @@
   <script defer src="/eduvize-styly/design-system/transport-layout.js?v=20261206-shared-transport-r2"></script>
   <script defer src="/eduvize-styly/design-system/app-icons.js"></script>
   <script defer src="/eduvize-styly/design-system/output-runtime.js?v=ea7aca132389d662e83e40722a8818f95faaf248"></script>
-  <script defer src="./published.js?v=20261208-transport-footer-r2"></script>
+  <script defer src="./published.js?v=20261208-transport-footer-r3"></script>
   <script src="/_environment.js?v=20261206-shared-transport-r2" defer></script>
 </head>
 <body class="transport-public">
@@ -45,7 +45,7 @@
       <footer class="footer">
         <span class="state"><span class="dot" id="dot"></span><span id="status" role="status"></span><span id="status-short" class="status-short"></span></span>
         <span class="footer-caption" id="footer-caption"></span>
-        <span id="pagination" class="pagination"></span>
+        <span id="pagination" class="pagination edu-pagination-status"></span>
         <span class="updated"><span id="updated"></span><span id="updated-short" class="updated-short"></span></span>
       </footer>
       <nav id="transportPager" class="edu-kiosk-pagination" aria-label="Stránkování odjezdů" hidden><button id="previous" type="button">← Předchozí</button><span id="page" class="edu-pagination-status" aria-live="polite"></span><button id="next" type="button">Další →</button></nav>
