@@ -9,7 +9,7 @@
   (function(){try{var id=new URL(location.href).searchParams.get('edu-output');if(!/^[a-f0-9]{32}$/.test(id||''))return;var theme=JSON.parse(localStorage.getItem('eduvize-public-theme:'+id)||'null');var roles={background:'bg',text:'text',muted:'muted',surface:'surface',primary:'primary',primaryText:'primary-text',secondary:'secondary',secondaryText:'secondary-text',accent:'accent',border:'border'};for(var key in roles){var value=theme?.colors?.[key];if(!/^#[a-f0-9]{6}$/i.test(value||''))return;}for(var key in roles)document.documentElement.style.setProperty('--ev-'+roles[key],theme.colors[key]);}catch(_){}})();
   </script>
   <link rel="stylesheet" href="/eduvize-styly/design-system/admin-tokens.css?v=20261206-shared-transport-r2">
-  <link rel="stylesheet" href="/eduvize-styly/design-system/transport.css?v=20261208-transport-web-r1">
+  <link rel="stylesheet" href="/eduvize-styly/design-system/transport.css?v=20261208-transport-web-r2">
   <link rel="stylesheet" href="/eduvize-styly/design-system/app-icons.css">
   <link rel="stylesheet" href="/eduvize-styly/design-system/output-header.css?v=20261206-shared-transport-r2">
   <link rel="stylesheet" href="/eduvize-styly/design-system/kiosk-output.css?v=20261206-shared-transport-r2">
