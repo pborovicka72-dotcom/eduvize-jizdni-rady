@@ -33,6 +33,7 @@
 #selected{min-height:32px}.output-modules .config-actions{margin-top:22px}.output-modules .config-help{margin-top:12px}
 #ev-segments{margin-top:18px}#outputLink{margin-top:12px;overflow-wrap:anywhere}
 .error{font-weight:700}
+.config-panel input[aria-invalid="true"]{border-color:#b42318;outline-color:#b42318}
 @media(max-width:850px){.config-panel{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:470px){.config-panel{grid-template-columns:1fr}}
 </style><link rel="stylesheet" href="/eduvize-styly/design-system/choice-list.css?v=71d22a46bba8006dd932"><link rel="icon" type="image/svg+xml" href="/eduvize-styly/design-system/assets/eduvize-favicon.svg?v=20261031-unified-1"><script defer src="/eduvize-styly/design-system/admin-header.js?v=71d22a46bba8006dd932"></script><link rel="preconnect" href=""><link rel="preconnect" href="" crossorigin><script src="/_environment.js?v=20261130-all-shells-r3" defer></script><link rel="stylesheet" href="/eduvize-styly/design-system/admin-app-shell.css?v=20261123-native-3"><script defer src="/eduvize-styly/design-system/admin-app-shell.js?v=20261123-native-3"></script></head><body class="ev-admin">
@@ -84,7 +85,10 @@ const typeSetting=params.get('types');if(typeSetting!==null){const enabled=new S
 for(const id of ['minutes','limit','pageSeconds','nearbyKm']){const el=$(id),fallback=el.value;el.required=true;el.value=params.get(id)??saved[id]??fallback;if(!el.checkValidity())el.value=fallback;}
 const requestedLimit=params.get('limit');
 $('limitMode').value=requestedLimit==='auto'?'auto':requestedLimit!==null?'manual':'auto';
-function syncLimitMode(){const manual=$('limitMode').value==='manual';$('manualLimit').hidden=!manual;$('limit').disabled=!manual;$('pageSeconds').disabled=!manual}
+function validOutputNumber(id,min,max){const value=$(id).value,n=Number(value);return value!==''&&Number.isInteger(n)&&n>=min&&n<=max}
+function numericOutputIssues(){const issues=[];for(const [id,label,min,max,unit] of [['minutes','Časové okno',1,720,'minut'],['limit','Vlastní počet odjezdů',1,200,''],['pageSeconds','Přepínání stránek',3,120,'sekund']]){const active=id==='minutes'||$('limitMode').value==='manual';const invalid=active&&!validOutputNumber(id,min,max);$(id).setAttribute('aria-invalid',String(invalid));if(invalid)issues.push(`${label}: ${$(id).value||'prázdná hodnota'} (povoleno ${min}–${max}${unit?' '+unit:''}).`)}return issues}
+function numericOutputMessage(){const issues=numericOutputIssues();return issues.length?'Opravte číselné nastavení: '+issues.join(' '):''}
+function syncLimitMode(){const manual=$('limitMode').value==='manual';$('manualLimit').hidden=!manual;$('limit').disabled=!manual;$('pageSeconds').disabled=!manual;if(!manual&&!validOutputNumber('pageSeconds',3,120))$('pageSeconds').value='10'}
 $('limitMode').addEventListener('change',()=>{syncLimitMode();scheduleModulePreview()});syncLimitMode();
 $('viewMode').value=(params.get('viewMode')||saved.viewMode)==='kiosk'?'kiosk':['web','web-all','web-pages'].includes(params.get('viewMode')||saved.viewMode)?'web':'nsp';
 function viewMode(){return $('viewMode').value}
@@ -100,7 +104,7 @@ function toggleStop(name){transportUserChange();if(selected.includes(name)){sele
 function showNearbyForStop(name){const points=stopCoordinates[name];if(!Array.isArray(points)||!points.length){nearbyOrigin=null;nearby.replaceChildren();nearby.textContent='Souřadnice této zastávky nejsou dostupné.';return}const point=points.find(p=>Array.isArray(p)&&Number.isFinite(Number(p[0]))&&Number.isFinite(Number(p[1])));if(!point){nearbyOrigin=null;nearby.replaceChildren();nearby.textContent='Souřadnice této zastávky nejsou dostupné.';return}placeQueryAtSelection=normalize(schoolInput.value);showNearby(Number(point[0]),Number(point[1]),name,'stop',name.includes(',')?name.split(',')[0]:'')}
 function refreshNearbyButtons(){for(const b of nearby.querySelectorAll('button[data-stop]')){const chosen=selected.includes(b.dataset.stop);b.classList.toggle('chosen',chosen);b.setAttribute('aria-pressed',String(chosen));b.textContent=(chosen?'✓ ':'+ ')+b.dataset.stop+(b.dataset.distance?' · '+b.dataset.distance+' m':'')}}
 function outputUrl(){const url=new URL('./index.html',location.href);url.searchParams.set('source',$('source').value);url.searchParams.set('stops',selected.join('|'));const checked=typeBoxes.filter(x=>x.checked).map(x=>x.value);url.searchParams.set('types',checked.join(','));for(const key of ['minutes','pageSeconds']){const el=$(key);url.searchParams.set(key,el.value)}url.searchParams.set('limit',$('limitMode').value==='auto'?'auto':$('limit').value);url.searchParams.set('viewMode',viewMode());url.searchParams.set('v','20261204-transport-auto-r1');if(viewMode()==='nsp'){const segment=window.EduvizeSegmentSelection?.params()||segmentState;for(const [key,value] of Object.entries(segment))url.searchParams.set('segment_'+key,String(value))}return window.EduvizeOutputModes.url(url,viewMode()).href}
-function validatedOutputUrl(){if(catalogueSource!==$('source').value)throw Error('Počkejte na načtení zastávek vybraného zdroje.');if(!selected.length)throw Error('Vyberte alespoň jednu zastávku.');if(!typeBoxes.some(box=>box.checked))throw Error('Vyberte alespoň jeden druh dopravy.');if(!$('form').reportValidity())throw Error('Zkontrolujte číselné nastavení.');return window.EduvizeSegmentSelection?.url()||outputUrl()}
+function validatedOutputUrl(){if(catalogueSource!==$('source').value)throw Error('Počkejte na načtení zastávek vybraného zdroje.');if(!selected.length)throw Error('Vyberte alespoň jednu zastávku.');if(!typeBoxes.some(box=>box.checked))throw Error('Vyberte alespoň jeden druh dopravy.');const numericMessage=numericOutputMessage();if(numericMessage)throw Error(numericMessage);if($('limitMode').value==='auto'&&!validOutputNumber('pageSeconds',3,120))$('pageSeconds').value='10';return window.EduvizeSegmentSelection?.url()||outputUrl()}
 function save(){return true} // Retained only as the legacy internal cloud-Save hook; no persistence.
 let nearbyOrigin=null,placeQueryAtSelection='';const radiusKm=()=>Math.min(10,Math.max(.1,Number($('nearbyKm').value)||1));$('nearbyKm').addEventListener('input',()=>{if(nearbyOrigin)showNearby(...nearbyOrigin)});const weatherApi=(location.origin+"/pocasi");
 const schoolInput=$('search'),schoolResults=$('schoolResults'),nearby=$('nearby');
@@ -166,9 +170,9 @@ schoolInput.addEventListener('input',()=>{clearTimeout(schoolTimer);schoolSeq++;
 $('search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(e.isComposing)return;const first=schoolResults.querySelector('button')||$('suggestions').querySelector('button');if(first)first.click()}});
 $('form').addEventListener('submit',e=>e.preventDefault()); // Shared controller owns Preview and Copy.
 function scheduleModulePreview(){segmentState=window.EduvizeSegmentSelection?.params()||segmentState;clearTimeout(moduleTimer);moduleTimer=setTimeout(renderModulePreview,200)}
-function previewSettingsValid(){return selected.length>0&&typeBoxes.some(box=>box.checked)&&['minutes','pageSeconds'].every(key=>$(key).checkValidity())&&($('limitMode').value==='auto'||$('limit').checkValidity())}
+function previewSettingsValid(){return selected.length>0&&typeBoxes.some(box=>box.checked)&&validOutputNumber('minutes',1,720)&&($('limitMode').value==='auto'||validOutputNumber('limit',1,200)&&validOutputNumber('pageSeconds',3,120))}
 function renderModulePreview(){
- $('previewHelp').textContent=previewSettingsValid()?'':'Pro zobrazení odjezdů vyberte alespoň jednu zastávku, druh dopravy a platné číselné nastavení.';
+ const numericMessage=numericOutputMessage();$('previewHelp').textContent=numericMessage||(!selected.length?'Pro zobrazení odjezdů vyberte alespoň jednu zastávku.':!typeBoxes.some(box=>box.checked)?'Pro zobrazení odjezdů vyberte alespoň jeden druh dopravy.':'');
  if(window.EduvizeSegmentSelection){window.EduvizeSegmentSelection.set(segmentState);segmentState=window.EduvizeSegmentSelection.params();}
 }
 $('viewMode').addEventListener('change',renderModulePreview);
