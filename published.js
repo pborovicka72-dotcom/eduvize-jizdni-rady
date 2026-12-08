@@ -66,7 +66,13 @@
    const link=document.createElement('a');link.href='https://portal.cisjr.cz/pub/netex/';link.textContent='Jízdní řády ČR · CIS JŘ · Ministerstvo dopravy';credit.replaceChildren(link);
   }else credit.textContent='Živá data PID · Golemio';
  }
- function compactFooter(width,height){const node=document.querySelector('.footer');if(node)node.dataset.compact=String(width<1800||height<800);}
+ function compactFooter(width,height,mode='nsp',interactive=true){
+  const node=document.querySelector('.footer');
+  if(!node)return;
+  const short=Math.min(width,height),long=Math.max(width,height);
+  node.hidden=mode==='nsp'&&!interactive&&(width<=960&&height<=720||short<=1080&&long/short>=1.9);
+  node.dataset.compact=String(width<1800||height<800);
+ }
  async function nationalCheckedAt(){
   try{
    const base='/eduvize-jizdni-rady/data/';
@@ -122,7 +128,7 @@
   document.documentElement.classList.toggle('web-output',!fixed);
   document.body.classList.toggle('web-mode',!fixed);
   stage.dataset.compact=String(fixed&&(g.ratio>=2.7||(w<=1200&&h<=720)));
-  root.EduvizeTransportView.compactFooter(w,h);
+  root.EduvizeTransportView.compactFooter(w,h,p.mode,p.interaction==='interactive');
   stage.style.width=fixed?w+'px':'100%';stage.style.height=fixed?h+'px':'auto';stage.style.minHeight=fixed?'0':'100vh';
   const scale=fixed?Math.min(innerWidth/w,innerHeight/h):1;
   stage.style.transform=fixed?'scale('+scale+')':'';
@@ -169,8 +175,8 @@
   if(!rows.length){const message=document.createElement('div');message.className='message';message.textContent='V nastaveném intervalu nejsou odjezdy.';$('rows').append(message);}
   clock();
   pager.hidden=pageGroups.length<2||!interactive;
-  $('pagination').textContent=!interactive&&pageGroups.length>1?'Strana '+(page+1)+'/'+pageGroups.length:'';
-  pager.querySelector('#page').textContent=(page+1)+' / '+pageGroups.length;
+  $('pagination').textContent=!interactive&&pageGroups.length>1?(page+1)+'/'+pageGroups.length:'';
+  pager.querySelector('#page').textContent=(page+1)+'/'+pageGroups.length;
   pager.querySelector('#previous').disabled=page===0;
   pager.querySelector('#next').disabled=page===pageGroups.length-1;
  }
