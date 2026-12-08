@@ -9,12 +9,12 @@
   (function(){try{var id=new URL(location.href).searchParams.get('edu-output');if(!/^[a-f0-9]{32}$/.test(id||''))return;var theme=JSON.parse(localStorage.getItem('eduvize-public-theme:'+id)||'null');var roles={background:'bg',text:'text',muted:'muted',surface:'surface',primary:'primary',primaryText:'primary-text',secondary:'secondary',secondaryText:'secondary-text',accent:'accent',border:'border'};for(var key in roles){var value=theme?.colors?.[key];if(!/^#[a-f0-9]{6}$/i.test(value||''))return;}for(var key in roles)document.documentElement.style.setProperty('--ev-'+roles[key],theme.colors[key]);}catch(_){}})();
   </script>
   <link rel="stylesheet" href="/eduvize-styly/design-system/admin-tokens.css?v=20261206-shared-transport-r2">
-  <link rel="stylesheet" href="/eduvize-styly/design-system/transport.css?v=20261206-shared-transport-r2">
+  <link rel="stylesheet" href="/eduvize-styly/design-system/transport.css?v=20261208-transport-web-r1">
   <link rel="stylesheet" href="/eduvize-styly/design-system/app-icons.css">
   <link rel="stylesheet" href="/eduvize-styly/design-system/output-header.css?v=20261206-shared-transport-r2">
   <link rel="stylesheet" href="/eduvize-styly/design-system/kiosk-output.css?v=20261206-shared-transport-r2">
   <link rel="stylesheet" href="/eduvize-styly/design-system/output-integrity.css?v=20261206-shared-transport-r2">
-  <link rel="stylesheet" href="./published.css?v=20261206-shared-transport-r2">
+  <link rel="stylesheet" href="./published.css?v=20261208-transport-web-r1">
   <script defer src="/eduvize-styly/design-system/output-client.js"></script>
   <script defer src="/eduvize-styly/design-system/segment-profile.js?v=20261206-shared-transport-r2"></script>
   <script defer src="/eduvize-styly/design-system/nsp-geometry.js"></script>
@@ -24,9 +24,10 @@
   <script defer src="./published.js?v=42ff49329869ebc52526dbba1f84e784d5243611"></script>
   <script src="/_environment.js?v=20261206-shared-transport-r2" defer></script>
 </head>
-<body>
+<body class="transport-public">
   <main id="stage" class="page"></main>
   <template id="transport-content">
+    <div class="transport-web-brand"><img src="/eduvize-styly/design-system/assets/eduvize-logo-compact-animated.svg" alt="Eduvize"></div>
     <section class="panel" aria-label="Odjezdy">
       <header class="head edu-output-header">
         <div class="identity edu-header-group">
