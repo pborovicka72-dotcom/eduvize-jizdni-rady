@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="/eduvize-styly/design-system/output-loading.css?v=20261213-transport-global-r1">
 <script src="/eduvize-styly/design-system/segment-profile.js?v=20261206-shared-transport-r2"></script>
 <script src="/eduvize-styly/design-system/output-header.js?v=20261213-transport-physical-r1"></script>
-<script src="/eduvize-styly/design-system/transport-layout.js?v=20261213-physical-frame-r1"></script>
+<script src="/eduvize-styly/design-system/transport-layout.js?v=20261213-physical-frame-r2"></script>
 <script data-edu-theme-first-paint="20261104-design-audit-1">/* Apply only the selected school's cached theme before painting.
    A missing cache uses the shared CSS baseline immediately, never a blank page. */
 (function(){
@@ -37,7 +37,7 @@
 <script src="./transport-sources.js?v=20261206-shared-transport-r2"></script>
 <script src="./transport-settings.js?v=20261206-shared-transport-r2"></script>
 <script src="./transport-shell.js?v=20261213-single-shell-r1"></script>
-<script src="./published.js?v=20261213-single-runtime-r3"></script>
+<script src="./published.js?v=20261213-single-runtime-r4"></script>
 <script>
 'use strict';
 window.EduvizeTransportShell.mount(document.querySelector('main.page'));
@@ -86,7 +86,7 @@ if(query.has('staticData')){const response=await fetch(url,{cache:'no-store'});i
 if(!Array.isArray(data.departures))throw new Error('Neplatná data PID');const generated=Date.parse(data.generated_at||'');const checked=source==='cz_gtfs'&&!query.has('staticData')?Date.parse(await window.EduvizeTransportView.nationalCheckedAt()||''):generated;const stale=!Number.isFinite(checked)||Date.now()-checked>(source==='cz_gtfs'?10*24:36)*3600000;const available=new Set(data.known_stops||data.departures.map(d=>d.stop_name));const missing=stops.filter(name=>!available.has(name));const valid=[{value:data.departures.filter(d=>stops.includes(d.stop_name))}];const now=Date.now(),until=now+effectiveMinutes*60000;const merged=valid.flatMap(r=>r.value).filter(d=>{const t=Date.parse(window.EduvizeTransportRealtime.actual(d));return selectedTypes.has(transportType(d))&&Number.isFinite(t)&&t>=now&&t<=until});const seen=new Set();allDepartures=merged.filter(d=>{const key=[d.stop_id||d.stop_name,d.trip_id||'',d.line,d.destination,d.scheduled_at].join('|');if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>Date.parse(window.EduvizeTransportRealtime.actual(a))-Date.parse(window.EduvizeTransportRealtime.actual(b))).slice(0,limit);pageIndex=0;initialLoading=false;loadFailed=false;repaginate();const message=missing.length?'Chybí ověřená data: '+missing.join(', '):liveFailure?'Plánované odjezdy ČR · živé údaje pouze u označených spojů':stale?'Pozor: jízdní řády nejsou aktuálně obnovené':'Živá data PID · Golemio';window.EduvizeTransportView.footer({message,shortMessage:missing.length||stale?message:undefined,kind:liveFailure||missing.length||stale?'error':'',checked,source});if(missing.length)console.warn('Zastávky nejsou v exportu',missing)}catch(err){initialLoading=false;loadFailed=true;setStatus(source==='cz_gtfs'?'Celostátní jízdní řád nelze načíst: '+err.message:'API momentálně není dostupné','error');if(!allDepartures.length)repaginate();console.error('Eduvize PID:',err)}finally{refreshInProgress=false;document.documentElement.dataset.transportReady='true';$('transport-loading').hidden=true}}
 window.EduvizeTransportView.footer({message:'Načítání jízdních řádů…',shortMessage:'Načítání jízdních řádů…',source})
 updateHeader();
-function applyTransportLayout(){const preview=window.frameElement,width=Number(preview?.getAttribute('data-preview-width'))||innerWidth||document.documentElement.clientWidth,height=Number(preview?.getAttribute('data-preview-height'))||innerHeight||document.documentElement.clientHeight;if(width>0&&height>0){window.EduvizeTransportLayout.frame(document.querySelector('main.page'),{web:document.body.classList.contains('web-mode'),width,height,viewportWidth:innerWidth,viewportHeight:innerHeight});window.EduvizeTransportView.compactFooter(width,height,window.EduvizeOutputModes.mode(),window.EduvizeOutputModes.isInteractive())}}
+function applyTransportLayout(){const preview=window.frameElement,width=Number(preview?.getAttribute('data-preview-width'))||innerWidth||document.documentElement.clientWidth,height=Number(preview?.getAttribute('data-preview-height'))||innerHeight||document.documentElement.clientHeight,mode=window.EduvizeOutputModes.mode();if(width>0&&height>0){window.EduvizeTransportLayout.frame(document.querySelector('main.page'),{web:mode==='web',mode,width,height,viewportWidth:innerWidth,viewportHeight:innerHeight});window.EduvizeTransportView.compactFooter(width,height,mode,window.EduvizeOutputModes.isInteractive())}}
 applyTransportLayout();window.addEventListener('resize',()=>{applyTransportLayout();repaginate()});document.fonts?.ready.then(repaginate);
 updateClock();load();setInterval(()=>{updateClock();updateCountdowns();if(automaticLimit)updateHeader()},10000);setInterval(load,30000);window.EduvizeTransportView.firstInterval(()=>{if(!showAll&&pages.length>1&&(!window.EduvizeOutputModes.isInteractive()||pagerUnavailable())){pageIndex=(pageIndex+1)%pages.length;render()}},pageSeconds*1000,$('viewport'));new ResizeObserver(()=>repaginate()).observe($('viewport'));
 </script>
