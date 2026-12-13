@@ -105,7 +105,6 @@
   root.EduvizeTransportShell.mount(stage);
   root.EduvizeAppIcons.mount(stage.querySelector('[data-edu-app-icon]'),'transport');
   pager=$('transportPager');
-  stage.querySelector('.footer').append(pager);
   contentReady=true;
   pager.querySelector('#previous').onclick=()=>{page=Math.max(0,page-1);renderRows()};
   pager.querySelector('#next').onclick=()=>{page=Math.min(pageGroups.length-1,page+1);renderRows()};
