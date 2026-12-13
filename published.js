@@ -129,8 +129,6 @@
   document.documentElement.dataset.outputMode=p.mode;
   if(document.documentElement.dataset.kioskStyleOne!=='true')document.documentElement.dataset.kioskHeader=p.mode==='kiosk'&&p.kioskLayout==='menu'?'light':'dark';
   document.documentElement.classList.toggle('kiosk-output',p.mode==='kiosk');
-  document.documentElement.classList.toggle('web-output',!fixed);
-  document.body.classList.toggle('web-mode',!fixed);
   if(!fixed&&!document.querySelector('.site-header .edu-brand-logo'))root.EduvizeBrand?.mount(p.mode);
   root.EduvizeTransportView.compactFooter(w,h,p.mode,p.interaction==='interactive');
   root.EduvizeTransportLayout.frame(stage,{web:!fixed,width:w,height:h,viewportWidth:innerWidth,viewportHeight:innerHeight});
