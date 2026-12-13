@@ -37,7 +37,7 @@
 <script src="./transport-sources.js?v=20261206-shared-transport-r2"></script>
 <script src="./transport-settings.js?v=20261206-shared-transport-r2"></script>
 <script src="./transport-shell.js?v=20261213-shared-pager-r1"></script>
-<script src="./published.js?v=20261213-shared-pager-r1"></script>
+<script src="./published.js?v=20261213-shared-render-r1"></script>
 <script>
 'use strict';
 window.EduvizeTransportShell.mount(document.querySelector('main.page'));
@@ -56,39 +56,26 @@ const pageSeconds=boundedNumber(query.get('pageSeconds'),10,3,120);
 const source=query.get('source')||'pid';
 const selectedTypes=new Set((query.get('types')||'bus,tram,metro,train,ferry,funicular').split(','));
 function transportType(d){const type=Number(d.route_type);if(type===11)return 'bus';if(type===1)return 'metro';if(type===0||type===900)return 'tram';if(type===2||(type>=100&&type<200))return 'train';if(type===3||(type>=700&&type<800))return 'bus';if(type===4||(type>=1000&&type<1100))return 'ferry';if(type===7||(type>=1300&&type<1400))return 'funicular';return 'bus'}
-const zone='Europe/Prague';
-const timeFormat=new Intl.DateTimeFormat('cs-CZ',{timeZone:zone,hour:'2-digit',minute:'2-digit'});
-const dateFormat=new Intl.DateTimeFormat('cs-CZ',{timeZone:zone,weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const $=id=>document.getElementById(id);
 let allDepartures=[],pages=[[]],pageIndex=0,refreshInProgress=false,initialLoading=true,loadFailed=false;
 function boundedNumber(value,fallback,min,max){if(value===null||value==='')return fallback;const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,Math.floor(n))):fallback}
-function tidyName(value){return String(value).replace(/,\s*/g,', ').replace(/žel\.\s*st\./gi,'žel. st.').replace(/\s+/g,' ').trim()}
-function updateHeader(){const visible=pages[pageIndex]||[];const windowMinutes=automaticLimit?window.EduvizeTransportLayout.visibleWindowMinutes(visible,d=>window.EduvizeTransportRealtime.actual(d),effectiveMinutes):minutes;window.EduvizeTransportLayout.setHeader($('station'),stops.map(tidyName),windowMinutes)}
-function updateClock(){const now=new Date();$('clock').textContent=timeFormat.format(now);$('date').textContent=dateFormat.format(now)}
-function textNode(tag,cls,value){const el=document.createElement(tag);el.className=cls;el.textContent=value;return el}
+function updateHeader(){window.EduvizeTransportView.header({pages,pageIndex,stops,realtime:window.EduvizeTransportRealtime,minutes,automaticLimit})}
+function updateClock(){window.EduvizeTransportView.clock()}
 function setStatus(value,kind){window.EduvizeTransportView.footer({message:value,shortMessage:value,kind,source})}
-function buildRow(d){return window.EduvizeTransportView.row(d,{stops,realtime:window.EduvizeTransportRealtime,timeFormat});}
-function updateCountdowns(){for(const el of document.querySelectorAll('[data-departure]')){const ms=Number(el.dataset.departure)-Date.now();el.textContent=ms<=0?'Odjíždí':Math.ceil(ms/60000)+' min'}}
-function render(){const current=pages[pageIndex]||[];const message=initialLoading?'Načítám jízdní řády…':loadFailed?'Odjezdy se nepodařilo načíst.':'V nastaveném časovém okně nejsou plánované odjezdy.';window.EduvizeTransportView.renderPage({container:$('rows'),items:current,createRow:buildRow,emptyMessage:message,pages,pageIndex,interactive:kioskOutput,pager:kioskOutput?transportNav:null,pageLabel:transportPage,previous:transportPrevious,next:transportNext,pagination:$('pagination')});updateCountdowns();updateHeader()}
+function render(){const message=initialLoading?'Načítám jízdní řády…':loadFailed?'Odjezdy se nepodařilo načíst.':'V nastaveném časovém okně nejsou plánované odjezdy.';const result=window.EduvizeTransportView.draw({items:allDepartures,stops,realtime:window.EduvizeTransportRealtime,minutes,automaticLimit,interactive:kioskOutput,showAll,pageIndex,emptyMessage:message});if(result){pages=result.pages;pageIndex=result.pageIndex}}
 
 const transportNav=$('transportPager');transportNav.className='edu-kiosk-pagination';const transportPrevious=$('previous'),transportNext=$('next'),transportPage=$('page');transportPage.className='edu-pagination-status';transportPage.setAttribute('aria-live','polite');transportPrevious.textContent='← Předchozí';transportNext.textContent='Další →';transportPrevious.type=transportNext.type='button';transportNav.setAttribute('aria-label','Stránkování odjezdů');transportNav.append(transportPrevious,transportPage,transportNext);transportNav.hidden=true;transportPrevious.onclick=()=>{pageIndex=Math.max(0,pageIndex-1);render()};transportNext.onclick=()=>{pageIndex=Math.min(pages.length-1,pageIndex+1);render()};
-function pagerUnavailable(){const rect=transportNav.getBoundingClientRect(),bounds=document.querySelector('.panel').getBoundingClientRect();return transportNav.hidden||!transportNav.getClientRects().length||getComputedStyle(transportNav).visibility==='hidden'||rect.bottom>bounds.bottom+1}
-function repaginate(){
-if(showAll){pages=[allDepartures];pageIndex=0;render();return}
-const root=$('rows');root.replaceChildren();
-pages=window.EduvizeTransportView.paginate(allDepartures,buildRow,$('viewport'),root,automaticLimit);
-if(!pages)return;
-pageIndex=Math.min(pageIndex,pages.length-1);render();
-}
+function pagerUnavailable(){return window.EduvizeTransportView.pagerUnavailable(transportNav,document.querySelector('.panel'))}
+function repaginate(){render()}
 async function load(){if(!stops.length){initialLoading=false;setStatus('Vyberte zastávku v administraci','');repaginate();document.documentElement.dataset.transportReady='true';$('transport-loading').hidden=true;return}if(refreshInProgress)return;refreshInProgress=true;try{const staticBase=query.get('staticData')||'./data/departures.json';const url=new URL(staticBase,location.href);let data;let liveFailure=false;
 if(!query.has('staticData')){data=await window.EduvizeTransportSources.read(stops,effectiveMinutes,source);liveFailure=Boolean(data.planned_stops.length||data.failed_stops.length)}
 if(query.has('staticData')){const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);data=await response.json()}
 if(!Array.isArray(data.departures))throw new Error('Neplatná data PID');const generated=Date.parse(data.generated_at||'');const checked=source==='cz_gtfs'&&!query.has('staticData')?Date.parse(await window.EduvizeTransportView.nationalCheckedAt()||''):generated;const stale=!Number.isFinite(checked)||Date.now()-checked>(source==='cz_gtfs'?10*24:36)*3600000;const available=new Set(data.known_stops||data.departures.map(d=>d.stop_name));const missing=stops.filter(name=>!available.has(name));const valid=[{value:data.departures.filter(d=>stops.includes(d.stop_name))}];const now=Date.now(),until=now+effectiveMinutes*60000;const merged=valid.flatMap(r=>r.value).filter(d=>{const t=Date.parse(window.EduvizeTransportRealtime.actual(d));return selectedTypes.has(transportType(d))&&Number.isFinite(t)&&t>=now&&t<=until});const seen=new Set();allDepartures=merged.filter(d=>{const key=[d.stop_id||d.stop_name,d.trip_id||'',d.line,d.destination,d.scheduled_at].join('|');if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>Date.parse(window.EduvizeTransportRealtime.actual(a))-Date.parse(window.EduvizeTransportRealtime.actual(b))).slice(0,limit);pageIndex=0;initialLoading=false;loadFailed=false;repaginate();const message=missing.length?'Chybí ověřená data: '+missing.join(', '):liveFailure?'Plánované odjezdy ČR · živé údaje pouze u označených spojů':stale?'Pozor: jízdní řády nejsou aktuálně obnovené':'Živá data PID · Golemio';window.EduvizeTransportView.footer({message,shortMessage:missing.length||stale?message:undefined,kind:liveFailure||missing.length||stale?'error':'',checked,source});if(missing.length)console.warn('Zastávky nejsou v exportu',missing)}catch(err){initialLoading=false;loadFailed=true;setStatus(source==='cz_gtfs'?'Celostátní jízdní řád nelze načíst: '+err.message:'API momentálně není dostupné','error');if(!allDepartures.length)repaginate();console.error('Eduvize PID:',err)}finally{refreshInProgress=false;document.documentElement.dataset.transportReady='true';$('transport-loading').hidden=true}}
 window.EduvizeTransportView.footer({message:'Načítání jízdních řádů…',shortMessage:'Načítání jízdních řádů…',source})
 updateHeader();
-function applyTransportLayout(){const preview=window.frameElement,width=Number(preview?.getAttribute('data-preview-width'))||innerWidth||document.documentElement.clientWidth,height=Number(preview?.getAttribute('data-preview-height'))||innerHeight||document.documentElement.clientHeight,mode=window.EduvizeOutputModes.mode();if(width>0&&height>0){window.EduvizeTransportLayout.frame(document.querySelector('main.page'),{web:mode==='web',mode,width,height,viewportWidth:innerWidth,viewportHeight:innerHeight});window.EduvizeTransportView.compactFooter(width,height,mode,window.EduvizeOutputModes.isInteractive())}}
+function applyTransportLayout(){const preview=window.frameElement,width=Number(preview?.getAttribute('data-preview-width'))||innerWidth||document.documentElement.clientWidth,height=Number(preview?.getAttribute('data-preview-height'))||innerHeight||document.documentElement.clientHeight,mode=window.EduvizeOutputModes.mode();if(width>0&&height>0)window.EduvizeTransportView.layout(document.querySelector('main.page'),{mode,width,height,viewportWidth:innerWidth,viewportHeight:innerHeight,interactive:window.EduvizeOutputModes.isInteractive()})}
 applyTransportLayout();window.addEventListener('resize',()=>{applyTransportLayout();repaginate()});document.fonts?.ready.then(repaginate);
-updateClock();load();setInterval(()=>{updateClock();updateCountdowns();if(automaticLimit)updateHeader()},10000);setInterval(load,30000);window.EduvizeTransportView.firstInterval(()=>{if(!showAll&&pages.length>1&&(!window.EduvizeOutputModes.isInteractive()||pagerUnavailable())){pageIndex=(pageIndex+1)%pages.length;render()}},pageSeconds*1000,$('viewport'));new ResizeObserver(()=>repaginate()).observe($('viewport'));
+updateClock();load();setInterval(()=>{updateClock();if(automaticLimit)updateHeader()},10000);setInterval(load,30000);window.EduvizeTransportView.firstInterval(()=>{if(!showAll&&pages.length>1&&(!window.EduvizeOutputModes.isInteractive()||pagerUnavailable())){pageIndex=(pageIndex+1)%pages.length;render()}},pageSeconds*1000,$('viewport'));new ResizeObserver(()=>repaginate()).observe($('viewport'));
 </script>
 <script src="/eduvize-styly/design-system/segment-display.js?v=20261206-shared-transport-r2"></script></body>
 </html>
