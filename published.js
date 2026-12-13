@@ -134,9 +134,6 @@
   if(!fixed&&!document.querySelector('.site-header .edu-brand-logo'))root.EduvizeBrand?.mount(p.mode);
   root.EduvizeTransportView.compactFooter(w,h,p.mode,p.interaction==='interactive');
   root.EduvizeTransportLayout.frame(stage,{web:!fixed,width:w,height:h,viewportWidth:innerWidth,viewportHeight:innerHeight});
-  for(const [key,value] of Object.entries(m.header))stage.style.setProperty('--edu-header-'+key,value+'px');
-  const inset=(m.header.height-m.header.icon)/2;stage.style.setProperty('--edu-header-inset',inset+'px');stage.style.setProperty('--edu-header-gap',inset+'px');
-  for(const [key,value] of Object.entries(m.text))stage.style.setProperty('--edu-text-'+key,value+'px');
   root.EduvizeOutputHeader?.update();
  }
  function delaySeconds(row){
