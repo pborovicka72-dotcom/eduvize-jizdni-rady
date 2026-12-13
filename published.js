@@ -126,12 +126,10 @@
  function clear(error){stopped=true;stop();rows=[];const message=error?.status===410?'Výstup byl odvolán.':'Výstup není dostupný.';if(contentReady){$('rows').replaceChildren();$('station').textContent='';pager.hidden=true;}showError(message);}
  function size(p,m){
   const g=m.geometry,fixed=p.mode!=='web',w=g.width,h=g.height;
-  document.documentElement.dataset.outputMode=p.mode;
   if(document.documentElement.dataset.kioskStyleOne!=='true')document.documentElement.dataset.kioskHeader=p.mode==='kiosk'&&p.kioskLayout==='menu'?'light':'dark';
-  document.documentElement.classList.toggle('kiosk-output',p.mode==='kiosk');
   if(!fixed&&!document.querySelector('.site-header .edu-brand-logo'))root.EduvizeBrand?.mount(p.mode);
   root.EduvizeTransportView.compactFooter(w,h,p.mode,p.interaction==='interactive');
-  root.EduvizeTransportLayout.frame(stage,{web:!fixed,width:w,height:h,viewportWidth:innerWidth,viewportHeight:innerHeight});
+  root.EduvizeTransportLayout.frame(stage,{web:!fixed,mode:p.mode,width:w,height:h,viewportWidth:innerWidth,viewportHeight:innerHeight});
   root.EduvizeOutputHeader?.update();
  }
  function delaySeconds(row){
