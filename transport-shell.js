@@ -5,6 +5,7 @@
   if(!host)throw new Error('Chybí plocha pro jízdní řády.');
   const template=document.createElement('template');template.innerHTML=markup;
   host.replaceChildren(template.content);
+  host.querySelector('.footer').append(host.querySelector('#transportPager'));
   return host.querySelector('.panel');
  }
  root.EduvizeTransportShell=Object.freeze({mount});
