@@ -117,7 +117,7 @@
  }
  const text=(className,value)=>{const node=document.createElement('span');node.className=className;node.textContent=String(value??'—');return node;};
  const tidy=value=>String(value||'—').replace(/,\s*/g,', ').replace(/žel\.\s*st\./gi,'žel. st.').replace(/\s+/g,' ').trim();
- function updateHeader(){if(!snapshot)return;const visible=pageGroups[page]||[],limit=snapshot.payload.limit,windowMinutes=limit===0?root.EduvizeTransportLayout.visibleWindowMinutes(visible,row=>row.predicted_at||row.scheduled_at,720):snapshot.payload.minutes;root.EduvizeTransportLayout.setHeader($('station'),snapshot.payload.stops.map(tidy),windowMinutes);}
+ function updateHeader(){if(!snapshot)return;const visible=pageGroups[page]||[],limit=snapshot.payload.limit,windowMinutes=limit===0?root.EduvizeTransportLayout.visibleWindowMinutes(visible,root.EduvizeTransportRealtime.actual,720):snapshot.payload.minutes;root.EduvizeTransportLayout.setHeader($('station'),snapshot.payload.stops.map(tidy),windowMinutes);}
  let rowsFrame=0;
  function scheduleRows(){cancelAnimationFrame(rowsFrame);rowsFrame=requestAnimationFrame(()=>{if(contentReady&&snapshot&&!stopped)renderRows();});}
  function clock(){const now=new Date();$('clock').textContent=time.format(now);$('date').textContent=date.format(now);for(const node of document.querySelectorAll('[data-departure]')){const remaining=Number(node.dataset.departure)-Date.now();node.textContent=remaining<=0?'Odjíždí':Math.ceil(remaining/60000)+' min';}updateHeader();root.EduvizeOutputHeader?.update();}
@@ -131,21 +131,7 @@
   root.EduvizeTransportLayout.frame(stage,{web:!fixed,mode:p.mode,width:w,height:h,viewportWidth:innerWidth,viewportHeight:innerHeight});
   root.EduvizeOutputHeader?.update();
  }
- function delaySeconds(row){
-  if(!row.realtime_available)return null;
-  const scheduled=Date.parse(row.scheduled_at),predicted=Date.parse(row.predicted_at);
-  if(Number.isFinite(scheduled)&&Number.isFinite(predicted))return Math.round((predicted-scheduled)/60000)*60;
-  return Number.isFinite(row.delay_seconds)?row.delay_seconds:null;
- }
- function delayLabel(row){
-  if(row.is_canceled)return 'Odřeknuto';
-  const seconds=delaySeconds(row);
-  if(!Number.isFinite(seconds))return plannedStops.has(row.stop_name)?'':'Bez dat';
-  if(Math.abs(seconds)<60)return 'Včas';
-  return (seconds>0?'+':'−')+Math.floor(Math.abs(seconds)/60)+' min';
- }
- const publicRealtime=Object.freeze({delaySeconds,actual:row=>row.predicted_at||row.scheduled_at,label:delayLabel});
- function rowNode(row){return root.EduvizeTransportView.row(row,{stops:snapshot.payload.stops,realtime:publicRealtime,timeFormat:time});}
+ function rowNode(row){return root.EduvizeTransportView.row(row,{stops:snapshot.payload.stops,realtime:root.EduvizeTransportRealtime,timeFormat:time});}
   function paginate(){
   if(snapshot.presentation.mode==='web')return [rows];
   return root.EduvizeTransportView.paginate(rows,rowNode,$('viewport'),$('rows'),snapshot.payload.limit===0);
