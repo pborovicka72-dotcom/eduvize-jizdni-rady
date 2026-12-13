@@ -2,6 +2,6 @@
 body{margin:0;overflow:hidden}
 #stage{transform-origin:top left}
 html.web-output body{overflow:auto}
-html.web-output #stage{height:auto!important;min-height:100vh!important;transform:none!important}
-html.web-output #stage .panel{height:auto;min-height:78vh}
+html.web-output #stage{height:auto!important;min-height:0!important;transform:none!important}
+html.web-output #stage .panel{height:auto;min-height:0}
 html.web-output #stage .departures-viewport,html.web-output #stage .body{overflow:visible}
