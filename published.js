@@ -48,25 +48,92 @@
   const pages=result.length?result:[[]];
   return automatic?pages.slice(0,1):pages;
  }
+ function renderPage({container,items,createRow,emptyMessage,pages,pageIndex,interactive,pager,pageLabel,previous,next,pagination}){
+  container.replaceChildren();
+  if(items.length){for(const item of items)container.append(createRow(item));}
+  else{const message=text('div','message',emptyMessage);container.append(message);}
+  const count=pages.length||1,label=(pageIndex+1)+'/'+count;
+  pagination.textContent=!interactive&&count>1?label:'';
+  if(pager){pager.hidden=count<2||!interactive;pageLabel.textContent=label;previous.disabled=pageIndex===0;next.disabled=pageIndex>=count-1;}
+ }
  function firstInterval(callback,ms,key){
   if(root.EduvizePageTiming?.firstInterval)return root.EduvizePageTiming.firstInterval(callback,ms,key);
   const timer=root.setInterval(callback,ms);return()=>root.clearInterval(timer);
  }
- root.EduvizeTransportView=Object.freeze({row,paginate,firstInterval});
+ const checkedFormat=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+ function footer({message,shortMessage='Plánované odjezdy, živé údaje označeny',kind='',checked,source='cz_gtfs'}){
+  const get=id=>document.getElementById(id),dot=get('dot'),credit=get('footer-caption');
+  get('status').textContent=message;
+  get('status-short').textContent=shortMessage;
+  dot.className='dot '+kind;
+  const date=checked==null?new Date(NaN):checked instanceof Date?checked:new Date(checked);
+  const valid=Number.isFinite(date.getTime());
+  get('updated').textContent=valid?(source==='cz_gtfs'?'Zdroje ČR ověřeny: ':'Data PID: ')+checkedFormat.format(date):'Čas ověření není dostupný';
+  get('updated-short').textContent=valid?'Ověřeno: '+checkedFormat.format(date):'Ověření není dostupné';
+  if(source==='cz_gtfs'){
+   const link=document.createElement('a');link.href='https://portal.cisjr.cz/pub/netex/';link.textContent='Jízdní řády ČR · CIS JŘ · Ministerstvo dopravy';credit.replaceChildren(link);
+  }else credit.textContent='Živá data PID · Golemio';
+ }
+ function compactFooter(width,height,mode='nsp',interactive=true){
+  root.EduvizeOutputFooter.apply({width,height,mode,interaction:interactive?'interactive':'display'});
+  const node=document.querySelector('[data-edu-output-footer]');
+  if(node)node.dataset.compact=String(width<1800||height<800);
+ }
+ function layout(host,{mode,width,height,viewportWidth=root.innerWidth,viewportHeight=root.innerHeight,interactive=false}){
+  const result=root.EduvizeTransportLayout.frame(host,{web:mode==='web',mode,width,height,viewportWidth,viewportHeight});
+  compactFooter(width,height,mode,interactive);
+  return result;
+ }
+ function header({pages,pageIndex,stops,realtime,minutes,automaticLimit=false}){
+  const visible=pages[pageIndex]||[];
+  const windowMinutes=automaticLimit?root.EduvizeTransportLayout.visibleWindowMinutes(visible,realtime.actual,720):minutes;
+  root.EduvizeTransportLayout.setHeader(document.getElementById('station'),stops.map(tidy),windowMinutes);
+ }
+ const clockTime=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',hour:'2-digit',minute:'2-digit'});
+ const clockDate=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ function clock(){
+  const now=new Date();document.getElementById('clock').textContent=clockTime.format(now);document.getElementById('date').textContent=clockDate.format(now);
+  for(const node of document.querySelectorAll('[data-departure]')){const remaining=Number(node.dataset.departure)-Date.now();node.textContent=remaining<=0?'Odjíždí':Math.ceil(remaining/60000)+' min';}
+ }
+ function draw({items,stops,realtime,minutes,automaticLimit=false,interactive=false,showAll=false,pageIndex=0,emptyMessage}){
+  const container=document.getElementById('rows'),viewport=document.getElementById('viewport'),pager=document.getElementById('transportPager');
+  if(!container||!viewport||!pager)return null;
+  const createRow=item=>row(item,{stops,realtime,timeFormat:clockTime});
+  container.replaceChildren();
+  const pages=showAll?[items]:paginate(items,createRow,viewport,container,automaticLimit);
+  if(!pages)return null;
+  const currentPage=Math.min(Math.max(0,pageIndex),pages.length-1),visible=pages[currentPage]||[];
+  renderPage({container,items:visible,createRow,emptyMessage,pages,pageIndex:currentPage,interactive,pager,
+   pageLabel:document.getElementById('page'),previous:document.getElementById('previous'),next:document.getElementById('next'),pagination:document.getElementById('pagination')});
+  clock();header({pages,pageIndex:currentPage,stops,realtime,minutes,automaticLimit});
+  return {pages,pageIndex:currentPage};
+ }
+ function pagerUnavailable(pager,host){
+  const rect=pager.getBoundingClientRect(),bounds=host.getBoundingClientRect();
+  return pager.hidden||!pager.getClientRects().length||getComputedStyle(pager).visibility==='hidden'||rect.bottom>bounds.bottom+1;
+ }
+ async function nationalCheckedAt(){
+  try{
+   const base='/eduvize-jizdni-rady/data/';
+   const [checkResponse,manifestResponse]=await Promise.all([fetch(base+'national-check.json',{cache:'no-store'}),fetch(base+'national/manifest.json',{cache:'no-store'})]);
+   if(!checkResponse.ok||!manifestResponse.ok)return null;
+   const [check,manifest]=await Promise.all([checkResponse.json(),manifestResponse.json()]);
+   const timestamp=Date.parse(check.checked_at||'');
+   return check.schemaVersion===1&&check.generation_id===manifest.generation_id&&Number.isFinite(timestamp)&&timestamp<=Date.now()+60000?check.checked_at:null;
+  }catch{return null;}
+ }
+ root.EduvizeTransportView=Object.freeze({row,paginate,renderPage,firstInterval,footer,compactFooter,layout,header,clock,draw,pagerUnavailable,nationalCheckedAt});
 })(window);
 /* Public transport output uses the same view as the editor and only scoped published data. */
 (function(root){'use strict';
  const $=id=>document.getElementById(id),stage=$('stage');
- const time=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',hour:'2-digit',minute:'2-digit'});
- const date=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',weekday:'long',day:'numeric',month:'long',year:'numeric'});
- const sourceDate=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
  const outputId=new URL(location.href).searchParams.get('edu-output');
  if(!outputId||!stage)return;
  let snapshot,metrics,rows=[],pageGroups=[[]],plannedStops=new Set(),page=0,poll=null,paging=null,abort=null,stopped=false,generation=0;
  let contentReady=false,pager;
  function ensureContent(){
   if(contentReady)return;
-  stage.replaceChildren($('transport-content').content.cloneNode(true));
+  root.EduvizeTransportShell.mount(stage);
   root.EduvizeAppIcons.mount(stage.querySelector('[data-edu-app-icon]'),'transport');
   pager=$('transportPager');
   contentReady=true;
@@ -77,101 +144,45 @@
  }
  function showError(message){
   if(!contentReady){const node=document.createElement('p');node.className='message';node.setAttribute('role','status');node.textContent=message;stage.replaceChildren(node);return;}
-  $('status').textContent=message;$('dot').classList.add('error');
+  root.EduvizeTransportView.footer({message,shortMessage:message,kind:'error',source:snapshot?.payload?.source});
  }
- const text=(className,value)=>{const node=document.createElement('span');node.className=className;node.textContent=String(value??'—');return node;};
- const tidy=value=>String(value||'—').replace(/,\s*/g,', ').replace(/žel\.\s*st\./gi,'žel. st.').replace(/\s+/g,' ').trim();
- function updateHeader(){if(!snapshot)return;const visible=pageGroups[page]||[],limit=snapshot.payload.limit,windowMinutes=limit===0?root.EduvizeTransportLayout.visibleWindowMinutes(visible,row=>row.predicted_at||row.scheduled_at,720):snapshot.payload.minutes;root.EduvizeTransportLayout.setHeader($('station'),snapshot.payload.stops.map(tidy),windowMinutes);}
- let headerFitFrame=0,rowsFrame=0;
- function fitHeader(){for(const node of stage.querySelectorAll('.head .edu-header-title,.head .edu-header-meta')){node.style.removeProperty('font-size');let size=parseFloat(getComputedStyle(node).fontSize);for(let attempt=0;attempt<12&&node.clientWidth&&node.scrollWidth>node.clientWidth+1;attempt++){size*=node.clientWidth/node.scrollWidth;node.style.setProperty('font-size',Math.max(1,size-.2)+'px','important');}}}
- function scheduleHeaderFit(){cancelAnimationFrame(headerFitFrame);headerFitFrame=requestAnimationFrame(fitHeader);}
+ function updateHeader(){if(snapshot)root.EduvizeTransportView.header({pages:pageGroups,pageIndex:page,stops:snapshot.payload.stops,realtime:root.EduvizeTransportRealtime,minutes:snapshot.payload.minutes,automaticLimit:snapshot.payload.limit===0})}
+ let rowsFrame=0;
  function scheduleRows(){cancelAnimationFrame(rowsFrame);rowsFrame=requestAnimationFrame(()=>{if(contentReady&&snapshot&&!stopped)renderRows();});}
- function clock(){const now=new Date();$('clock').textContent=time.format(now);$('date').textContent=date.format(now);for(const node of document.querySelectorAll('[data-departure]')){const remaining=Number(node.dataset.departure)-Date.now();node.textContent=remaining<=0?'Odjíždí':Math.ceil(remaining/60000)+' min';}updateHeader();scheduleHeaderFit();}
+ function clock(){root.EduvizeTransportView.clock();updateHeader();root.EduvizeOutputHeader?.update();}
  function stop(){generation++;clearTimeout(poll);paging?.();abort?.abort();abort=null;poll=null;paging=null;}
  function clear(error){stopped=true;stop();rows=[];const message=error?.status===410?'Výstup byl odvolán.':'Výstup není dostupný.';if(contentReady){$('rows').replaceChildren();$('station').textContent='';pager.hidden=true;}showError(message);}
  function size(p,m){
   const g=m.geometry,fixed=p.mode!=='web',w=g.width,h=g.height;
-  document.documentElement.dataset.outputMode=p.mode;
   if(document.documentElement.dataset.kioskStyleOne!=='true')document.documentElement.dataset.kioskHeader=p.mode==='kiosk'&&p.kioskLayout==='menu'?'light':'dark';
-  document.documentElement.classList.toggle('kiosk-output',p.mode==='kiosk');
-  document.documentElement.classList.toggle('web-output',!fixed);
-  document.body.classList.toggle('web-mode',!fixed);
-  stage.dataset.compact=String(fixed&&(g.ratio>=2.7||(w<=1200&&h<=720)));
-  stage.style.width=fixed?w+'px':'100%';stage.style.height=fixed?h+'px':'auto';stage.style.minHeight=fixed?'0':'100vh';
-  const scale=fixed?Math.min(innerWidth/w,innerHeight/h):1;
-  stage.style.transform=fixed?'scale('+scale+')':'';
-  stage.style.marginLeft=fixed?Math.max(0,(innerWidth-w*scale)/2)+'px':'';
-  stage.style.marginTop=fixed?Math.max(0,(innerHeight-h*scale)/2)+'px':'';
-  for(const name of ['--edu-footer-text-size','--edu-footer-control-size','--edu-footer-control-font','--edu-footer-row-height'])document.documentElement.style.removeProperty(name);
-  if(fixed){
-   const short=Math.min(w,h),control=Math.max(48,Math.min(76,short*.038));
-   document.documentElement.style.setProperty('--edu-footer-text-size',Math.max(18,Math.min(28,short*.015))+'px');
-   document.documentElement.style.setProperty('--edu-footer-control-size',control+'px');
-   document.documentElement.style.setProperty('--edu-footer-control-font',Math.max(17,Math.min(25,control*.33))+'px');
-   document.documentElement.style.setProperty('--edu-footer-row-height',control+16+'px');
-  }
-  root.EduvizeTransportLayout.apply(stage,{web:!fixed},w,h);
-  for(const [key,value] of Object.entries(m.header))stage.style.setProperty('--edu-header-'+key,value+'px');
-  const inset=(m.header.height-m.header.icon)/2;stage.style.setProperty('--edu-header-inset',inset+'px');stage.style.setProperty('--edu-header-gap',inset+'px');
-  for(const [key,value] of Object.entries(m.text))stage.style.setProperty('--edu-text-'+key,value+'px');
-  scheduleHeaderFit();
- }
- function delaySeconds(row){
-  if(!row.realtime_available)return null;
-  const scheduled=Date.parse(row.scheduled_at),predicted=Date.parse(row.predicted_at);
-  if(Number.isFinite(scheduled)&&Number.isFinite(predicted))return Math.round((predicted-scheduled)/60000)*60;
-  return Number.isFinite(row.delay_seconds)?row.delay_seconds:null;
- }
- function delayLabel(row){
-  if(row.is_canceled)return 'Odřeknuto';
-  const seconds=delaySeconds(row);
-  if(!Number.isFinite(seconds))return plannedStops.has(row.stop_name)?'':'Bez dat';
-  if(Math.abs(seconds)<60)return 'Včas';
-  return (seconds>0?'+':'−')+Math.floor(Math.abs(seconds)/60)+' min';
- }
- const publicRealtime=Object.freeze({delaySeconds,actual:row=>row.predicted_at||row.scheduled_at,label:delayLabel});
- function rowNode(row){return root.EduvizeTransportView.row(row,{stops:snapshot.payload.stops,realtime:publicRealtime,timeFormat:time});}
-  function paginate(){
-  if(snapshot.presentation.mode==='web')return [rows];
-  return root.EduvizeTransportView.paginate(rows,rowNode,$('viewport'),$('rows'),snapshot.payload.limit===0);
+  if(!fixed&&!document.querySelector('.site-header .edu-brand-logo'))root.EduvizeBrand?.mount(p.mode);
+  root.EduvizeTransportView.layout(stage,{mode:p.mode,width:w,height:h,viewportWidth:innerWidth,viewportHeight:innerHeight,interactive:p.interaction==='interactive'});
+  root.EduvizeOutputHeader?.update();
  }
  function renderRows(){
   if(!snapshot)return;
-  const interactive=snapshot.presentation.interaction==='interactive';
-  if(interactive&&!pager.isConnected)stage.querySelector('.panel').append(pager);
-  if(!interactive&&pager.isConnected)pager.remove();
-  $('rows').replaceChildren();const measuredPages=paginate();if(!measuredPages)return;pageGroups=measuredPages;page=Math.min(page,pageGroups.length-1);
-  for(const row of pageGroups[page])$('rows').append(rowNode(row));
-  if(!rows.length){const message=document.createElement('div');message.className='message';message.textContent='V nastaveném intervalu nejsou odjezdy.';$('rows').append(message);}
-  clock();
-  pager.hidden=pageGroups.length<2||!interactive;
-  $('pagination').textContent=!interactive&&pageGroups.length>1?'Strana '+(page+1)+'/'+pageGroups.length:'';
-  pager.querySelector('#page').textContent=(page+1)+' / '+pageGroups.length;
-  pager.querySelector('#previous').disabled=page===0;
-  pager.querySelector('#next').disabled=page===pageGroups.length-1;
+  const result=root.EduvizeTransportView.draw({items:rows,stops:snapshot.payload.stops,realtime:root.EduvizeTransportRealtime,minutes:snapshot.payload.minutes,automaticLimit:snapshot.payload.limit===0,interactive:snapshot.presentation.interaction==='interactive',showAll:snapshot.presentation.mode==='web',pageIndex:page,emptyMessage:'V nastaveném intervalu nejsou odjezdy.'});
+  if(result){pageGroups=result.pages;page=result.pageIndex;root.EduvizeOutputHeader?.update()}
  }
- function pagerUnavailable(){
-  const rect=pager.getBoundingClientRect(),bounds=stage.getBoundingClientRect();
-  return pager.hidden||!pager.getClientRects().length||getComputedStyle(pager).visibility==='hidden'||rect.bottom>bounds.bottom+1;
- }
+ function pagerUnavailable(){return root.EduvizeTransportView.pagerUnavailable(pager,stage.querySelector('.panel'))}
  async function tick(token){if(stopped||token!==generation)return;abort=new AbortController();
   try{
    const dataClient=root.EduvizeOutputClient.create({signal:abort.signal}),value=await dataClient.getPublicData(outputId);
    if(token!==generation||stopped)return;
    if(value.schemaVersion!==1||!Array.isArray(value.data?.departures))throw Error('Neplatná dopravní data');
    rows=value.data.departures;plannedStops=new Set(value.data.plannedStops||[]);page=0;ensureContent();size(snapshot.presentation,metrics);renderRows();
-   const observation=new Date(value.observedAt),planned=plannedStops.size>0,missing=value.data.missingStops||[];
+   const observation=snapshot.payload.source==='cz_gtfs'?await root.EduvizeTransportView.nationalCheckedAt():value.observedAt,planned=plannedStops.size>0,missing=value.data.missingStops||[];
+   if(token!==generation||stopped)return;
    const liveFailure=planned||!value.complete;
-   $('status').textContent=missing.length?'Chybí ověřená data: '+missing.join(', '):liveFailure?'Plánované odjezdy ČR · živé údaje pouze u označených spojů':value.stale?'Pozor: jízdní řády nejsou aktuálně obnovené':'Živá data PID · Golemio';
-   $('dot').classList.toggle('error',liveFailure||value.stale||missing.length>0);
-   $('updated').textContent=Number.isFinite(observation.getTime())?(snapshot.payload.source==='cz_gtfs'?'Zdroje ČR ověřeny: ':'Data PID: ')+sourceDate.format(observation):snapshot.payload.source==='cz_gtfs'?'Čas kontroly zdrojů ČR není dostupný':'Čas aktualizace není dostupný';
+   const message=missing.length?'Chybí ověřená data: '+missing.join(', '):liveFailure?'Plánované odjezdy ČR · živé údaje pouze u označených spojů':value.stale?'Pozor: jízdní řády nejsou aktuálně obnovené':'Živá data PID · Golemio';
+   root.EduvizeTransportView.footer({message,shortMessage:missing.length||value.stale?message:undefined,kind:liveFailure||value.stale||missing.length?'error':'',checked:observation,source:snapshot.payload.source});
 
   }catch(error){if(token!==generation||stopped)return;if([403,404,410].includes(error.status)){clear(error);return;}rows=[];if(contentReady)$('rows').replaceChildren();showError('Odjezdy dočasně nejsou dostupné.');}
   if(token===generation&&!stopped)poll=setTimeout(()=>tick(token),30000);
  }
  function resume(){if(stopped||poll!==null||abort)return;tick(generation);}
  root.addEventListener('resize',()=>{if(snapshot){size(snapshot.presentation,metrics);if(contentReady)renderRows()}});
- setInterval(()=>{if(contentReady)clock()},10000);document.fonts?.ready.then(()=>{scheduleHeaderFit();scheduleRows();});
+ setInterval(()=>{if(contentReady)clock()},10000);document.fonts?.ready.then(()=>{root.EduvizeOutputHeader?.update();scheduleRows();});
  root.EduvizeOutputRuntime.start({appId:'transport',outputId,
   onPresentation:(presentation,m)=>size(presentation,m),
   render:(value,m,{signal})=>{stop();stopped=false;snapshot=value;metrics=m;rows=[];page=0;document.documentElement.dataset.transportSingleStop=String(value.payload.stops.length===1);size(value.presentation,m);signal.addEventListener('abort',stop,{once:true});},
