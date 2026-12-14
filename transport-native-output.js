@@ -8,8 +8,8 @@
   const payload={source:config.source,stops:clone(config.stops||[]),types:clone(config.types||[])};
   if(!['pid','cz_gtfs'].includes(payload.source)||payload.stops.length<1||payload.stops.length>20||new Set(payload.stops).size!==payload.stops.length||payload.stops.some(s=>typeof s!=='string'||!s.trim()||s!==s.trim()||s.length>100||s.includes('|')))fail('SETTINGS_REQUIRED','Uložené zastávky nejsou platné. Uložte nastavení znovu.');
   if(!payload.types.length||new Set(payload.types).size!==payload.types.length||payload.types.some(t=>!['bus','tram','metro','train','ferry','funicular'].includes(t)))fail('SETTINGS_REQUIRED','Vyberte platné druhy dopravy.');
-  for(const [key,min,max] of [['minutes',1,720],['pageSeconds',3,120]]){const n=Number(v[key]);if(!Number.isInteger(n)||n<min||n>max)fail('SETTINGS_REQUIRED','Uložené číselné nastavení není platné.');payload[key]=n;}
-  const auto=v.limitMode==='auto'||v.limit==='auto';const limit=auto?0:Number(v.limit);if(!Number.isInteger(limit)||limit<0||limit>200||(!auto&&limit===0))fail('SETTINGS_REQUIRED','Uložený počet odjezdů není platný.');payload.limit=limit;
+  for(const [key,label,min,max,unit] of [['minutes','Časové okno',1,720,'minut'],['pageSeconds','Přepínání stránek',3,120,'sekund']]){const n=Number(v[key]);if(v[key]===''||v[key]==null||!Number.isInteger(n)||n<min||n>max)fail('SETTINGS_REQUIRED',`${label}: uložená hodnota ${v[key]||'chybí'} je mimo povolený rozsah ${min}–${max} ${unit}. Opravte ji v nastavení Jízdních řádů.`);payload[key]=n;}
+  const auto=v.limitMode==='auto'||v.limit==='auto';const limit=auto?0:Number(v.limit);if(!Number.isInteger(limit)||limit<0||limit>200||(!auto&&limit===0))fail('SETTINGS_REQUIRED',`Vlastní počet odjezdů: uložená hodnota ${v.limit||'chybí'} je mimo povolený rozsah 1–200. Opravte ji v nastavení Jízdních řádů.`);payload.limit=limit;
   root.EduvizeOutputActions.canonicalSlot(p);
   return {schemaVersion:1,payloadVersion:1,payload,presentation:p};
  }
