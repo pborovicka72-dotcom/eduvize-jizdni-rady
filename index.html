@@ -42,7 +42,7 @@
 'use strict';
 window.EduvizeTransportShell.mount(document.querySelector('main.page'));
 const query=new URLSearchParams(location.search);
-const kioskOutput=window.EduvizeOutputModes.isInteractive();const showAll=window.EduvizeOutputModes.mode()==='web';
+const showAll=window.EduvizeOutputModes.mode()==='web';
 if(showAll)document.body.classList.add('show-all');
 if(showAll){document.body.classList.add('web-mode');}
 const names=(query.has('stops')?query.get('stops'):(query.get('name')||'')).split('|').map(x=>x.trim()).filter(Boolean);
@@ -62,7 +62,7 @@ function boundedNumber(value,fallback,min,max){if(value===null||value==='')retur
 function updateHeader(){window.EduvizeTransportView.header({pages,pageIndex,stops,realtime:window.EduvizeTransportRealtime,minutes,automaticLimit})}
 function updateClock(){window.EduvizeTransportView.clock()}
 function setStatus(value,kind){window.EduvizeTransportView.footer({message:value,shortMessage:value,kind,source})}
-function render(){const message=initialLoading?'Načítám jízdní řády…':loadFailed?'Odjezdy se nepodařilo načíst.':'V nastaveném časovém okně nejsou plánované odjezdy.';const result=window.EduvizeTransportView.draw({items:allDepartures,stops,realtime:window.EduvizeTransportRealtime,minutes,automaticLimit,interactive:kioskOutput,showAll,pageIndex,emptyMessage:message});if(result){pages=result.pages;pageIndex=result.pageIndex}}
+function render(){const message=initialLoading?'Načítám jízdní řády…':loadFailed?'Odjezdy se nepodařilo načíst.':'V nastaveném časovém okně nejsou plánované odjezdy.';const result=window.EduvizeTransportView.draw({items:allDepartures,stops,realtime:window.EduvizeTransportRealtime,minutes,automaticLimit,interactive:window.EduvizeOutputModes.isInteractive(),showAll,pageIndex,emptyMessage:message});if(result){pages=result.pages;pageIndex=result.pageIndex}}
 
 const transportNav=$('transportPager');transportNav.className='edu-kiosk-pagination';const transportPrevious=$('previous'),transportNext=$('next'),transportPage=$('page');transportPage.className='edu-pagination-status';transportPage.setAttribute('aria-live','polite');transportPrevious.textContent='← Předchozí';transportNext.textContent='Další →';transportPrevious.type=transportNext.type='button';transportNav.setAttribute('aria-label','Stránkování odjezdů');transportNav.append(transportPrevious,transportPage,transportNext);transportNav.hidden=true;transportPrevious.onclick=()=>{pageIndex=Math.max(0,pageIndex-1);render()};transportNext.onclick=()=>{pageIndex=Math.min(pages.length-1,pageIndex+1);render()};
 function pagerUnavailable(){return window.EduvizeTransportView.pagerUnavailable(transportNav,document.querySelector('.panel'))}
