@@ -74,6 +74,21 @@ if(!Array.isArray(data.departures))throw new Error('Neplatná data PID');const g
 window.EduvizeTransportView.footer({message:'Načítání jízdních řádů…',shortMessage:'Načítání jízdních řádů…',source})
 updateHeader();
 function applyTransportLayout(){const preview=window.frameElement,width=Number(preview?.getAttribute('data-preview-width'))||innerWidth||document.documentElement.clientWidth,height=Number(preview?.getAttribute('data-preview-height'))||innerHeight||document.documentElement.clientHeight,mode=window.EduvizeOutputModes.mode();if(width>0&&height>0)window.EduvizeTransportView.layout(document.querySelector('main.page'),{mode,width,height,viewportWidth:innerWidth,viewportHeight:innerHeight,interactive:window.EduvizeOutputModes.isInteractive()})}
+// Reuse the live preview iframe when only its NSP segment geometry changes.
+window.EduvizePreviewApplyContext=nextUrl=>{
+ if(!query.has('preview')||!window.frameElement)return false;
+ let next,current;
+ try{next=new URL(nextUrl,location.href);current=new URL(location.href)}catch{return false;}
+ if(next.origin!==current.origin||next.pathname!==current.pathname||next.hash!==current.hash)return false;
+ for(const name of ['orientation','style','block','segment_orientation','segment_style','segment_block']){
+  next.searchParams.delete(name);current.searchParams.delete(name);
+ }
+ if(next.search!==current.search)return false;
+ const frame=window.frameElement,width=Number(frame.getAttribute('data-preview-width')),height=Number(frame.getAttribute('data-preview-height'));
+ if(!(width>0&&height>0))return false;
+ applyTransportLayout();repaginate();
+ return true;
+};
 applyTransportLayout();window.addEventListener('resize',()=>{applyTransportLayout();repaginate()});document.fonts?.ready.then(repaginate);
 updateClock();load();setInterval(()=>{updateClock();if(automaticLimit)updateHeader()},10000);setInterval(load,30000);window.EduvizeTransportView.firstInterval(()=>{if(!showAll&&pages.length>1&&(!window.EduvizeOutputModes.isInteractive()||pagerUnavailable())){pageIndex=(pageIndex+1)%pages.length;render()}},pageSeconds*1000,$('viewport'));new ResizeObserver(()=>repaginate()).observe($('viewport'));
 </script>
