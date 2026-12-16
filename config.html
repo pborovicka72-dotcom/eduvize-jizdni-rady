@@ -54,7 +54,7 @@
 <div class="full"><p class="config-intro">Druhy dopravy</p><div id="transport" class="transport edu-checkbox-options" style="margin-top:10px"><label class="edu-admin__checkbox"><input type="checkbox" value="bus" checked> Autobusy</label><label class="edu-admin__checkbox"><input type="checkbox" value="tram" checked> Tramvaje</label><label class="edu-admin__checkbox"><input type="checkbox" value="metro" checked> Metro</label><label class="edu-admin__checkbox"><input type="checkbox" value="train" checked> Vlaky</label><label class="edu-admin__checkbox"><input type="checkbox" value="ferry" checked> Přívozy</label><label class="edu-admin__checkbox"><input type="checkbox" value="funicular" checked> Lanovka</label></div></div></form>
 <section class="output-modules edu-output-section edu-admin__card" aria-labelledby="outputHeading">
 <h2 id="outputHeading">Výstup aplikace</h2>
-<div class="edu-output-mode-row"><label class="edu-output-type">Typ výstupu<select id="viewMode"><option value="nsp" selected>Newline Signage Pro</option><option value="web">Běžná stránka</option><option value="kiosk">Kiosek</option></select></label></div>
+<div class="edu-output-mode-row"><label class="edu-output-type">Typ výstupu<select id="viewMode"><option value="nsp" selected>Newline Signage Pro</option><option value="kiosk">Kiosek</option></select></label></div>
 <p id="previewHelp" class="config-help" role="status">Pro náhled vyberte alespoň jednu zastávku.</p>
 
 
@@ -86,7 +86,7 @@ const requestedLimit=params.get('limit');
 $('limitMode').value=requestedLimit==='auto'?'auto':requestedLimit!==null?'manual':'auto';
 function syncLimitMode(){const manual=$('limitMode').value==='manual';$('manualLimit').hidden=!manual;$('limit').disabled=!manual;$('pageSeconds').disabled=!manual}
 $('limitMode').addEventListener('change',()=>{syncLimitMode();scheduleModulePreview()});syncLimitMode();
-$('viewMode').value=(params.get('viewMode')||saved.viewMode)==='kiosk'?'kiosk':['web','web-all','web-pages'].includes(params.get('viewMode')||saved.viewMode)?'web':'nsp';
+$('viewMode').value=(params.get('viewMode')||saved.viewMode)==='kiosk'?'kiosk':'nsp';
 function viewMode(){return $('viewMode').value}
 const segmentDefaults={orientation:'landscape',style:1,block:1};
 let segmentState={orientation:params.get('segment_orientation')||saved.segment?.orientation||segmentDefaults.orientation,style:Number(params.get('segment_style')||saved.segment?.style||1),block:Number(params.get('segment_block')||saved.segment?.block||1)};
