@@ -86,7 +86,7 @@ const requestedLimit=params.get('limit');
 $('limitMode').value=requestedLimit==='auto'?'auto':requestedLimit!==null?'manual':'auto';
 function syncLimitMode(){const manual=$('limitMode').value==='manual';$('manualLimit').hidden=!manual;$('limit').disabled=!manual;$('pageSeconds').disabled=!manual}
 $('limitMode').addEventListener('change',()=>{syncLimitMode();scheduleModulePreview()});syncLimitMode();
-$('viewMode').value=(params.get('viewMode')||saved.viewMode)==='kiosk'?'kiosk':['web','web-all','web-pages'].includes(params.get('viewMode')||saved.viewMode)?'web':'nsp';
+$('viewMode').value=(params.get('viewMode')||saved.viewMode)==='kiosk'?'kiosk':'nsp';
 function viewMode(){return $('viewMode').value}
 const segmentDefaults={orientation:'landscape',style:1,block:1};
 let segmentState={orientation:params.get('segment_orientation')||saved.segment?.orientation||segmentDefaults.orientation,style:Number(params.get('segment_style')||saved.segment?.style||1),block:Number(params.get('segment_block')||saved.segment?.block||1)};
