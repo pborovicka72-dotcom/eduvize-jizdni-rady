@@ -178,7 +178,7 @@
    root.EduvizeTransportView.footer({message,shortMessage:missing.length||value.stale?message:undefined,kind:liveFailure||value.stale||missing.length?'error':'',checked:observation,source:snapshot.payload.source});
 
   }catch(error){if(token!==generation||stopped)return;if([403,404,410].includes(error.status)){clear(error);return;}rows=[];if(contentReady)$('rows').replaceChildren();showError('Odjezdy dočasně nejsou dostupné.');}
-  if(token===generation&&!stopped)poll=setTimeout(()=>tick(token),30000);
+  if(token===generation&&!stopped)poll=setTimeout(()=>tick(token),root.EduvizeRefreshPolicy?.ms('transit',30000)??30000);
  }
  function resume(){if(stopped||poll!==null||abort)return;tick(generation);}
  root.addEventListener('resize',()=>{if(snapshot){size(snapshot.presentation,metrics);if(contentReady)renderRows()}});
