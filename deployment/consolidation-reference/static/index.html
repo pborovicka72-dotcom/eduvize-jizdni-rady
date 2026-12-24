@@ -1,0 +1,85 @@
+<!doctype html><html data-kiosk-app="transport" data-transport-ready="false" lang="cs"><head><script src="/eduvize-styly/design-system/output-modes.js?v=20261215-segment-interaction-r2"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eduvize | Odjezdy</title>
+<link rel="stylesheet" href="/eduvize-styly/design-system/admin-tokens.css?v=20261206-shared-transport-r2">
+<link rel="stylesheet" href="/eduvize-styly/design-system/transport.css?v=20261213-single-surface-r1">
+<link rel="stylesheet" href="/eduvize-styly/design-system/app-icons.css?v=20261206-shared-transport-r2">
+<link rel="stylesheet" href="/eduvize-styly/design-system/output-header.css?v=20261215-gallery-display-r4">
+<link rel="stylesheet" href="/eduvize-styly/design-system/output-loading.css?v=20261213-transport-global-r1">
+<script src="/eduvize-styly/design-system/segment-profile.js?v=20261206-shared-transport-r2"></script>
+<script src="/eduvize-styly/design-system/output-header.js?v=20261215-gallery-display-r4"></script>
+<script src="/eduvize-styly/design-system/transport-layout.js?v=20261214-nsp-native-layout-r2"></script>
+<script data-edu-theme-first-paint="20261104-design-audit-1">/* Apply only the selected school's cached theme before painting.
+   A missing cache uses the shared CSS baseline immediately, never a blank page. */
+(function(){
+ var key='eduvize-active-theme-v1', map={background:'bg',text:'text',surface:'surface',muted:'muted',primary:'primary',primaryText:'primary-text',secondary:'secondary',secondaryText:'secondary-text',accent:'accent',border:'border'};
+ try{
+  if(document.documentElement.dataset.eduTheme==='standard')return;
+  var selected=new URL(location.href).searchParams.get('edu-profile')||localStorage.getItem('eduvize-profile-selection-v1')||'';
+  var profile=/^[a-f0-9]{32}$/.test(selected)?selected:'';
+  var theme=JSON.parse(localStorage.getItem(key+':'+(profile||'global'))||'null');
+  if(!theme?.colors)return;
+  var style=document.documentElement.style;
+  for(var name in map){var value=theme.colors[name];if(/^#[0-9a-f]{6}$/i.test(value||''))style.setProperty('--ev-'+map[name],value);}
+  for(var item of [['controls','heightPx','control-height'],['controls','radiusPx','control-radius'],['cards','radiusPx','card-radius']]){
+   var value=theme[item[0]]?.[item[1]];if(Number.isFinite(value))style.setProperty('--ev-'+item[2],value+'px');
+  }
+  var radius=theme.icons?.radiusPx;style.setProperty('--ev-icon-radius',(Number.isFinite(radius)?Math.max(0,Math.min(24,radius)):10)+'px');
+ }catch(_){}
+})();
+</script><script defer src="/eduvize-styly/design-system/active-theme.js?v=20261206-shared-transport-r2"></script>
+<script defer src="/eduvize-styly/design-system/app-icons.js?v=20261206-shared-transport-r2"></script>
+<link rel="stylesheet" href="/eduvize-styly/design-system/kiosk-output.css?v=20261213-transport-physical-r1"><script defer src="/eduvize-styly/design-system/kiosk-output.js?v=20261206-shared-transport-r2"></script><link rel="stylesheet" href="/eduvize-styly/design-system/output-integrity.css?v=20261215-gallery-display-r4"><script defer src="/eduvize-styly/design-system/web-brand.js?v=20261206-shared-transport-r2"></script><script defer src="/eduvize-styly/design-system/output-integrity.js?v=20261206-shared-transport-r2"></script><script defer src="/eduvize-styly/design-system/output-loading.js?v=20261213-transport-global-r1"></script><script src="/eduvize-styly/design-system/nsp-geometry.js?v=20261215-segment-interaction-r1"></script><link rel="icon" type="image/svg+xml" href="/eduvize-styly/design-system/assets/eduvize-favicon.svg?v=20261206-shared-transport-r2"><script src="/_environment.js?v=20261206-shared-transport-r2" defer></script><style>html[data-transport-ready="false"] :is(.site-header,.page,.edu-kiosk-style-version){visibility:hidden}</style></head>
+<body>
+<div id="transport-loading" class="edu-output-loading edu-output-loading--screen" role="status">Načítám jízdní řády…</div>
+<header class="site-header"><div class="site-brand"><div class="site-icon" data-edu-app-icon="transport"></div><div><div class="site-eyebrow">Eduvize · Doprava</div><div class="site-heading">Jízdní řády</div><div class="site-subtitle">Přehled odjezdů ze zvolených zastávek</div></div></div></header>
+<main id="stage" class="page"></main>
+<script src="./transport-national.js?v=20261206-shared-transport-r2"></script>
+<script src="./transport-realtime.js?v=20261206-shared-transport-r2"></script>
+<script src="./transport-sources.js?v=20261206-shared-transport-r2"></script>
+<script src="./transport-settings.js?v=20261206-shared-transport-r2"></script>
+<script src="./transport-shell.js?v=20261213-shared-pager-r1"></script>
+<script src="./published.js?v=20261213-shared-render-r1"></script>
+<script>
+'use strict';
+window.EduvizeTransportShell.mount(document.querySelector('main.page'));
+const query=new URLSearchParams(location.search);
+const showAll=window.EduvizeOutputModes.mode()==='web';
+if(showAll)document.body.classList.add('show-all');
+if(showAll){document.body.classList.add('web-mode');}
+const names=(query.has('stops')?query.get('stops'):(query.get('name')||'')).split('|').map(x=>x.trim()).filter(Boolean);
+const stops=[...new Set(names)];
+document.documentElement.dataset.transportSingleStop=String(stops.length===1);
+const minutes=boundedNumber(query.get('minutes'),60,1,720);
+const automaticLimit=query.get('limit')==='auto';
+const limit=automaticLimit?200:boundedNumber(query.get('limit'),25,1,200);
+const effectiveMinutes=automaticLimit?720:minutes;
+const pageSeconds=boundedNumber(query.get('pageSeconds'),10,3,120);
+const source=query.get('source')||'pid';
+const selectedTypes=new Set((query.get('types')||'bus,tram,metro,train,ferry,funicular').split(','));
+function transportType(d){const type=Number(d.route_type);if(type===11)return 'bus';if(type===1)return 'metro';if(type===0||type===900)return 'tram';if(type===2||(type>=100&&type<200))return 'train';if(type===3||(type>=700&&type<800))return 'bus';if(type===4||(type>=1000&&type<1100))return 'ferry';if(type===7||(type>=1300&&type<1400))return 'funicular';return 'bus'}
+const $=id=>document.getElementById(id);
+let allDepartures=[],pages=[[]],pageIndex=0,refreshInProgress=false,initialLoading=true,loadFailed=false;
+function boundedNumber(value,fallback,min,max){if(value===null||value==='')return fallback;const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,Math.floor(n))):fallback}
+function updateHeader(){window.EduvizeTransportView.header({pages,pageIndex,stops,realtime:window.EduvizeTransportRealtime,minutes,automaticLimit})}
+function updateClock(){window.EduvizeTransportView.clock()}
+function setStatus(value,kind){window.EduvizeTransportView.footer({message:value,shortMessage:value,kind,source})}
+function render(){const message=initialLoading?'Načítám jízdní řády…':loadFailed?'Odjezdy se nepodařilo načíst.':'V nastaveném časovém okně nejsou plánované odjezdy.';const result=window.EduvizeTransportView.draw({items:allDepartures,stops,realtime:window.EduvizeTransportRealtime,minutes,automaticLimit,interactive:window.EduvizeOutputModes.isInteractive(),showAll,pageIndex,emptyMessage:message});if(result){pages=result.pages;pageIndex=result.pageIndex}}
+
+const transportNav=$('transportPager');transportNav.className='edu-kiosk-pagination';const transportPrevious=$('previous'),transportNext=$('next'),transportPage=$('page');transportPage.className='edu-pagination-status';transportPage.setAttribute('aria-live','polite');transportPrevious.textContent='← Předchozí';transportNext.textContent='Další →';transportPrevious.type=transportNext.type='button';transportNav.setAttribute('aria-label','Stránkování odjezdů');transportNav.append(transportPrevious,transportPage,transportNext);transportNav.hidden=true;transportPrevious.onclick=()=>{pageIndex=Math.max(0,pageIndex-1);render()};transportNext.onclick=()=>{pageIndex=Math.min(pages.length-1,pageIndex+1);render()};
+function pagerUnavailable(){return window.EduvizeTransportView.pagerUnavailable(transportNav,document.querySelector('.panel'))}
+function repaginate(){render()}
+async function load(){if(!stops.length){initialLoading=false;setStatus('Vyberte zastávku v administraci','');repaginate();document.documentElement.dataset.transportReady='true';$('transport-loading').hidden=true;return}if(refreshInProgress)return;refreshInProgress=true;try{const staticBase=query.get('staticData')||'./data/departures.json';const url=new URL(staticBase,location.href);let data;let liveFailure=false;
+if(!query.has('staticData')){data=await window.EduvizeTransportSources.read(stops,effectiveMinutes,source);liveFailure=Boolean(data.planned_stops.length||data.failed_stops.length)}
+if(query.has('staticData')){const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);data=await response.json()}
+if(!Array.isArray(data.departures))throw new Error('Neplatná data PID');const generated=Date.parse(data.generated_at||'');const checked=source==='cz_gtfs'&&!query.has('staticData')?Date.parse(await window.EduvizeTransportView.nationalCheckedAt()||''):generated;const stale=!Number.isFinite(checked)||Date.now()-checked>(source==='cz_gtfs'?10*24:36)*3600000;const available=new Set(data.known_stops||data.departures.map(d=>d.stop_name));const missing=stops.filter(name=>!available.has(name));const valid=[{value:data.departures.filter(d=>stops.includes(d.stop_name))}];const now=Date.now(),until=now+effectiveMinutes*60000;const merged=valid.flatMap(r=>r.value).filter(d=>{const t=Date.parse(window.EduvizeTransportRealtime.actual(d));return selectedTypes.has(transportType(d))&&Number.isFinite(t)&&t>=now&&t<=until});const seen=new Set();allDepartures=merged.filter(d=>{const key=[d.stop_id||d.stop_name,d.trip_id||'',d.line,d.destination,d.scheduled_at].join('|');if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>Date.parse(window.EduvizeTransportRealtime.actual(a))-Date.parse(window.EduvizeTransportRealtime.actual(b))).slice(0,limit);pageIndex=0;initialLoading=false;loadFailed=false;repaginate();const message=missing.length?'Chybí ověřená data: '+missing.join(', '):liveFailure?'Plánované odjezdy ČR · živé údaje pouze u označených spojů':stale?'Pozor: jízdní řády nejsou aktuálně obnovené':'Živá data PID · Golemio';window.EduvizeTransportView.footer({message,shortMessage:missing.length||stale?message:undefined,kind:liveFailure||missing.length||stale?'error':'',checked,source});if(missing.length)console.warn('Zastávky nejsou v exportu',missing)}catch(err){initialLoading=false;loadFailed=true;setStatus(source==='cz_gtfs'?'Celostátní jízdní řád nelze načíst: '+err.message:'API momentálně není dostupné','error');if(!allDepartures.length)repaginate();console.error('Eduvize PID:',err)}finally{refreshInProgress=false;document.documentElement.dataset.transportReady='true';$('transport-loading').hidden=true}}
+window.EduvizeTransportView.footer({message:'Načítání jízdních řádů…',shortMessage:'Načítání jízdních řádů…',source})
+updateHeader();
+function applyTransportLayout(){const preview=window.frameElement,width=Number(preview?.getAttribute('data-preview-width'))||innerWidth||document.documentElement.clientWidth,height=Number(preview?.getAttribute('data-preview-height'))||innerHeight||document.documentElement.clientHeight,mode=window.EduvizeOutputModes.mode();if(width>0&&height>0)window.EduvizeTransportView.layout(document.querySelector('main.page'),{mode,width,height,viewportWidth:innerWidth,viewportHeight:innerHeight,interactive:window.EduvizeOutputModes.isInteractive()})}
+applyTransportLayout();window.addEventListener('resize',()=>{applyTransportLayout();repaginate()});document.fonts?.ready.then(repaginate);
+updateClock();load();setInterval(()=>{updateClock();if(automaticLimit)updateHeader()},10000);setInterval(load,30000);window.EduvizeTransportView.firstInterval(()=>{if(!showAll&&pages.length>1&&(!window.EduvizeOutputModes.isInteractive()||pagerUnavailable())){pageIndex=(pageIndex+1)%pages.length;render()}},pageSeconds*1000,$('viewport'));new ResizeObserver(()=>repaginate()).observe($('viewport'));
+</script>
+<script src="/eduvize-styly/design-system/segment-display.js?v=20261214-nsp-native-geometry-r1"></script></body>
+</html>
+
+
+
+
